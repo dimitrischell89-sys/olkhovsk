@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ольховск: свой интерес</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: тёплый провинциальный городок, немного плутовской; игра в аккуратном деревянно-латунном корпусе
+IDEA: игровая доска-макет городка, на которую смотришь сверху, а вокруг — конторская книга дельца
+PICTURE: живой 3D-городок на весь экран: участки, лавки, поля, полиция, налоговая, логово банды
+COLOUR and TYPE: тёмный орех панелей, пергаментный текст, латунь игрока; синяя полиция, зелёная налоговая, красная банда; Philosopher + Rubik
+LAYOUT: сцена во весь экран, сверху счёт, слева репутации, справа контекстная панель, снизу склад и новости
+*/
+:root{color-scheme:dark;--pan:rgba(29,25,21,.9);--pan2:#2a241e;--ink:#f4ecd8;--dim:#bfb39a;--gold:#f2b632;--pol:#4d8df5;--tax:#4fb07a;--ban:#e0503f;--town:#e0a85a;--line:rgba(244,236,216,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1612;color:var(--ink);font:14px/1.45 Rubik,system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:#3a3128;border:1px solid rgba(242,182,50,.35);border-radius:9px;padding:8px 11px;min-height:38px;text-align:left;transition:background .15s}
+.btn:hover{background:#4a3e31}.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--gold);color:#241a08;border-color:var(--gold);font-weight:700}
+.btn.pri:hover{background:#ffc94d}
+.btn small{display:block;color:var(--dim);font-size:12px}.btn.pri small{color:#4a3810}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:14px;align-items:center;padding:8px 14px;z-index:5;flex-wrap:wrap}
+#top .money{font:700 22px Philosopher,serif;color:var(--gold);white-space:nowrap}
+#top .stat{white-space:nowrap;color:var(--dim)}#top .stat b{color:var(--ink)}
+#top .sp{display:flex;gap:4px;margin-left:auto}
+#top .sp button{background:#3a3128;border:1px solid var(--line);border-radius:7px;min-width:38px;height:34px}
+#top .sp button.on{background:var(--gold);color:#241a08;border-color:var(--gold)}
+.goal{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.goal .bar{width:130px;height:8px;border-radius:5px;background:#43392e;overflow:hidden}.goal .bar i{display:block;height:100%;background:var(--gold)}
+#reps{position:fixed;top:70px;left:10px;width:236px;padding:12px;z-index:4}
+.rep{margin:0 0 10px}.rep .h{display:flex;justify-content:space-between;font-size:13px}
+.rep .t{position:relative;height:8px;background:#43392e;border-radius:5px;margin-top:4px;overflow:hidden}
+.rep .t i{position:absolute;top:0;bottom:0}.rep .t:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.35)}
+.heat .t:after{display:none}
+.mini{font-size:12px;color:var(--dim)}
+#panel{position:fixed;top:70px;right:10px;width:330px;max-height:calc(100% - 170px);overflow:auto;padding:14px;z-index:4}
+#panel h2{font-size:22px;margin-bottom:4px}
+#panel .sub{color:var(--dim);margin-bottom:10px}
+#panel .grid{display:grid;gap:7px}
+#panel .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
+#panel .row span:last-child{text-align:right}
+.sec{margin:12px 0 6px;font:700 15px Philosopher,serif;color:var(--gold)}
+.tag{display:inline-block;padding:1px 7px;border-radius:20px;font-size:12px;background:#43392e;margin:0 4px 4px 0}
+#inv{position:fixed;left:10px;right:10px;bottom:10px;display:flex;gap:4px;padding:6px 8px;font-size:13px;z-index:4;flex-wrap:wrap;justify-content:center;align-items:center}
+.gd{display:flex;align-items:center;gap:5px;padding:4px 7px;border-radius:8px;background:#2f2821;white-space:nowrap;flex-shrink:0}
+.gd i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.gd b{font-size:14px}.gd span{color:var(--dim);font-size:12px}
+.gem{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;background:radial-gradient(circle at 35% 30%,#fff 0,var(--tc) 45%,color-mix(in srgb,var(--tc) 60%,#000) 100%);box-shadow:0 0 6px var(--tc)}
+.slot .tn{color:var(--tc);font-weight:700}
+.tier{display:inline-block;padding:0 6px;border-radius:10px;font-size:11px;font-weight:700;color:#1d1915;background:var(--tc);vertical-align:1px;white-space:nowrap}
+.tbtn{border-color:var(--tc);border-left-width:4px}
+.slot{display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 30%,#2f2821),#2f2821 70%);border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:9px;padding:6px;margin:0 0 6px}
+.slot .sm{flex:1;min-width:0;line-height:1.3}.slot small{display:block;font-size:12px;color:var(--dim)}.slot small.nx{font-size:11px;opacity:.85}
+.sb{flex:none;width:38px;height:38px;border-radius:9px;border:1px solid var(--tc);background:#3a3128;font:700 20px Rubik,system-ui,sans-serif;line-height:1;color:var(--ink)}
+.sb:hover{background:#4a3e31}.sb[disabled]{opacity:.3;cursor:not-allowed}.sb:focus-visible{outline:2px solid var(--gold)}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stg{background:#2f2821;border:1px solid var(--line);border-top:4px solid var(--tc);border-radius:9px;padding:7px 8px;display:flex;flex-direction:column;gap:2px}
+.stg.now{outline:2px solid var(--gold)}.stg b{font-size:13px}.stg .pct{font:700 22px Philosopher,serif;color:var(--tc)}.stg small{font-size:11px;color:var(--dim);line-height:1.3}
+.stg.yld{margin-top:6px}.flbl{position:absolute;transform:translate(-50%,-100%);display:flex;gap:3px;pointer-events:none}
+.flbl span{padding:1px 5px;border-radius:5px;font:700 11px Rubik,system-ui,sans-serif;background:rgba(20,17,14,.82);border-bottom:3px solid var(--tc);color:#f4ecd8;white-space:nowrap}
+.flbl span.now{background:rgba(242,182,50,.92);color:#241a08}
+#log{position:fixed;left:256px;bottom:66px;width:min(420px,calc(100% - 610px));padding:8px 12px;z-index:3;font-size:13px;max-height:150px;overflow:hidden}
+#log p{margin:2px 0;color:var(--dim)}#log p:first-child{color:var(--ink)}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:2}
+.lbl{position:absolute;transform:translate(-50%,-100%);padding:2px 8px;border-radius:6px;font:700 12px Rubik,system-ui,sans-serif;white-space:nowrap;background:rgba(20,17,14,.78);border:1px solid var(--line)}
+#tip{position:fixed;pointer-events:none;z-index:9;padding:6px 10px;font-size:13px;display:none;max-width:260px}
+#toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:8;display:grid;gap:6px;justify-items:center;pointer-events:none}
+#toast div{padding:8px 14px;border-radius:10px;background:rgba(29,25,21,.95);border:1px solid var(--gold);animation:fade 5s forwards;max-width:min(520px,90vw);text-align:center}
+@keyframes fade{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(15,12,9,.62);padding:16px}
+.ov.hide{display:none}
+.card{max-width:560px;width:100%;padding:22px 24px;max-height:calc(100% - 20px);overflow:auto}
+.card h2{font-size:30px;margin-bottom:8px}.card p{margin:0 0 10px;color:#e6dcc5}
+.choices{display:grid;gap:8px;margin-top:14px}
+.paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.path{background:#2f2821;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left}
+.path:hover,.path:focus-visible{border-color:var(--gold);outline:none;background:#3a3128}
+.path svg{width:54px;height:54px;display:block;margin-bottom:8px}
+.path h3{font-size:20px;margin-bottom:4px}.path p{font-size:13px;color:var(--dim);margin:0}
+#start .card{max-width:860px}
+#start h1{font-size:clamp(40px,6vw,64px);color:var(--gold)}
+.keys{columns:2;font-size:13px;color:var(--dim);margin:0;padding-left:18px}
+@media(max-width:900px){#reps{width:200px}#panel{width:280px}#log{display:none}.paths{grid-template-columns:1fr}.keys{columns:1}}
+@media(max-width:600px){#reps{top:auto;bottom:66px;width:170px;font-size:12px}#panel{top:auto;bottom:66px;left:190px;right:10px;width:auto;max-height:45%}}
+#c{touch-action:none}
+#dock{display:none}
+body.mob{font-size:13px;-webkit-tap-highlight-color:transparent;user-select:none}
+body.mob #top{top:4px;left:4px;right:4px;padding:4px 8px;gap:6px 10px;font-size:12px}
+body.mob #top .money{font-size:18px}body.mob #top .sp button{min-width:34px;height:32px}
+body.mob #top .goal .bar{width:60px}
+body.mob #log,body.mob #tip{display:none!important}
+body.mob #reps{display:none;top:auto;bottom:62px;left:6px;width:220px;max-height:60%;overflow:auto}
+body.mob.repsOpen #reps{display:block}
+body.mob #panel{display:none;padding:10px 12px}
+body.mob.panelOpen #panel{display:block}
+body.mob #inv{display:none;bottom:62px;left:6px;right:6px;max-height:45%;overflow:auto}
+body.mob.invOpen #inv{display:flex}
+body.mob #dock{display:flex;position:fixed;left:6px;bottom:6px;gap:6px;z-index:6}
+#dock button{min-width:52px;height:48px;padding:0 12px;border-radius:12px;background:var(--pan);border:1px solid var(--line);color:var(--ink);font:500 13px Rubik,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#dock button.on{background:var(--gold);color:#241a08;border-color:var(--gold)}
+.pcl{position:sticky;top:0;float:right;width:40px;height:40px;margin:-4px -4px 0 6px;border-radius:10px;background:#3a3128;border:1px solid var(--line);color:var(--ink);font:700 22px Rubik,system-ui,sans-serif;z-index:2}
+@media(orientation:landscape){body.mob.panelOpen #panel{top:50px;bottom:6px;right:6px;left:auto;width:min(46vw,380px);max-height:none}}
+@media(orientation:portrait){body.mob.panelOpen #panel{top:auto;bottom:62px;left:6px;right:6px;width:auto;max-height:55%}
+  body.mob #top .stat:not(:first-of-type){display:none}}
+body.mob .btn{min-height:44px}body.mob .sb{width:44px;height:44px}
+body.mob #toast{top:auto;bottom:64px}
+body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="top" class="pan"></div>
+<div id="reps" class="pan"></div>
+<div id="panel" class="pan"></div>
+<div id="log" class="pan"></div>
+<div id="inv" class="pan"></div>
+<div id="tip" class="pan"></div>
+<div id="toast"></div>
+<div id="dock"><button id="dkPanel">Дело</button><button id="dkInv">Склад</button><button id="dkReps">Репутация</button></div>
+<div id="modal" class="ov hide"><div class="card pan" id="mcard"></div></div>
+<div id="start" class="ov"><div class="card pan">
+  <h1>Ольховск</h1>
+  <p style="font-size:17px">Тихий городок, где у каждого свой интерес. Купите участки, поставьте дело и станьте самым богатым человеком в городе. Как вы этого добьётесь, решать вам: можно дружить с полицией и честно платить налоги, а можно обманывать налоговую, водить всех за нос и нанимать бандитов. Или объявить банде войну.</p>
+  <p class="mini">Игра бесконечная: цели по состоянию растут (30 000, 75 000, 150 000…). Проигрыш: арест (подозрение 100) или банкротство.</p>
+  <div id="cont"></div><div class="paths" id="paths"></div>
+  <ul class="keys">
+    <li>Левая кнопка: выбрать участок или здание</li>
+    <li>Перетаскивание левой: двигать карту</li>
+    <li>Правая кнопка (зажать): вращать камеру</li>
+    <li>Колесо: приближение</li>
+    <li>WASD или стрелки: двигать, Q/E: вращать</li>
+    <li>Пробел: пауза, 1/2/3: скорость</li>
+  </ul>
+  <p class="mini" style="margin-top:10px">Если загрузка медленная, сцена появится через пару секунд.</p>
+</div></div>
+
+<script src="three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.random()*(b-a);
+const RI=(a,b)=>Math.floor(R(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const MOB=matchMedia('(pointer:coarse)').matches||/[?&]mob/.test(location.search);if(MOB)document.body.classList.add('mob');
+function syncDock(){const c=document.body.classList;$('#dkPanel').classList.toggle('on',c.contains('panelOpen'));$('#dkInv').classList.toggle('on',c.contains('invOpen'));$('#dkReps').classList.toggle('on',c.contains('repsOpen'))}
+function dockTog(cls){const c=document.body.classList;const on=!c.contains(cls);c.remove('panelOpen','invOpen','repsOpen');if(on)c.add(cls);if(cls==='panelOpen'&&on&&typeof G!=='undefined'&&G){G.sel=null;renderPanel()}syncDock()}
+$('#dkPanel').onclick=()=>dockTog('panelOpen');$('#dkInv').onclick=()=>dockTog('invOpen');$('#dkReps').onclick=()=>dockTog('repsOpen');
+if(MOB){const k=document.querySelector('.keys');if(k)k.innerHTML='<li>Касание: выбрать участок или здание</li><li>Провести пальцем: двигать карту</li><li>Два пальца: щипок для приближения, поворот для вращения, вверх-вниз для наклона</li><li>Кнопки внизу: ваше дело, склад, репутация</li>'}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.round(n).toLocaleString('ru-RU');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+if(!window.THREE){document.body.insertAdjacentHTML('beforeend','<div class="ov"><div class="card pan"><h2>Не удалось загрузить 3D-движок</h2><p>Проверьте интернет и обновите страницу.</p></div></div>');throw new Error('no three')}
+
+/* ================= ДАННЫЕ ================= */
+const GOODS={
+  grain:{n:'Зерно',base:6,c:'#e3c04f'},flour:{n:'Мука',base:14,c:'#efe6d2'},bread:{n:'Хлеб',base:12,c:'#c98a4a'},
+  veg:{n:'Овощи',base:10,c:'#6dbb4a'},vegp:{n:'Овощи фасов.',base:17,c:'#a6e07a'},milk:{n:'Молоко',base:14,c:'#f2f2ea'},meat:{n:'Мясо',base:32,c:'#c0503a'},cheese:{n:'Сыр',base:60,c:'#f2c94c'},
+  eggs:{n:'Яйца',base:4,c:'#f4e2b8'},buns:{n:'Булочки',base:16,c:'#e8b070'},pies:{n:'Пироги с мясом',base:36,c:'#c47a3a'},cakes:{n:'Торты',base:120,c:'#f2a6c8'},
+  cattle:{n:'Бычки',base:60,c:'#8a5a3a'},pigs:{n:'Свиньи',base:45,c:'#f0a0a8'},wool:{n:'Шерсть',base:12,c:'#ece6d6'},hide:{n:'Шкуры',base:20,c:'#9a6a40'},
+  leather:{n:'Кожа',base:45,c:'#7a4a2a'},yarn:{n:'Пряжа',base:22,c:'#d8c8f0'},clothes:{n:'Шерст. вещи',base:95,c:'#b48ad8'},lgoods:{n:'Кожгалантерея',base:140,c:'#a0522d'},
+  furniture:{n:'Мебель',base:50,c:'#b07a42'},tools:{n:'Инструменты',base:75,c:'#9aa3ad'},
+  wood:{n:'Брёвна',base:14,c:'#7a5230',raw:true},iron:{n:'Железо',base:18,c:'#6b7480',raw:true}};
+const RETAIL=['eggs','buns','pies','cakes','bread','flour','veg','vegp','milk','meat','cheese','clothes','lgoods','furniture','tools'];
+const SELLABLE=['grain','flour','bread','eggs','buns','pies','cakes','veg','vegp','milk','meat','cheese','cattle','pigs','wool','hide','leather','yarn','clothes','lgoods','furniture','tools'];
+const CROP={field:{g:'grain',base:65,dur:[3,6,4]},garden:{g:'veg',base:40,dur:[3,5,4]}};
+const STAGEN=['Посев','Созревание','Уборка'];
+const BT={
+  field:{n:'Поле пшеницы',cat:'farm',cost:300,up:8,crop:true,d:'цикл: посев → созревание → уборка, около 65 зерна за урожай'},
+  garden:{n:'Огород',cat:'farm',cost:450,up:12,crop:true,d:'цикл: посев → созревание → уборка, около 40 овощей за урожай'},
+  dairy:{n:'Коровник',cat:'farm',cost:850,up:25,prod:{milk:6},d:'молочное стадо: +6 молока в день; мясное: бычки на убой, ест 4 зерна'},
+  pigsty:{n:'Свинарник',cat:'farm',cost:700,up:18,prod:{pigs:1.2},feed:{grain:3},d:'+1,2 свиньи в день, ест 3 зерна. Свиней везут на бойню'},
+  coop:{n:'Курятник',cat:'farm',cost:400,up:8,prod:{eggs:10},feed:{grain:2},d:'+10 яиц в день, куры едят 2 зерна'},
+  sheepfold:{n:'Овчарня',cat:'farm',cost:600,up:12,prod:{wool:3},d:'+3 шерсти в день, овцы пасутся сами'},
+  slaughter:{n:'Бойня',cat:'farm',cost:1000,up:22,town:true,multi:[{i:'cattle',in:2,o:{meat:5,hide:2}},{i:'pigs',in:2,o:{meat:6}}],d:'2 бычка → 5 мяса + 2 шкуры; 2 свиньи → 6 мяса'},
+  elevator:{n:'Элеватор',cat:'farm',cost:900,up:10,town:true,d:'хранилище зерна: +300 мест для зерна'},
+  mill:{n:'Мельница',cat:'farm',cost:800,up:15,town:true,conv:{i:'grain',in:8,o:'flour',out:6},d:'8 зерна → 6 муки в день'},
+  vegbase:{n:'Овощебаза',cat:'farm',cost:750,up:14,town:true,conv:{i:'veg',in:6,o:'vegp',out:5},d:'моют, чистят и фасуют: 6 овощей → 5 фасованных в день'},
+  tannery:{n:'Кожевня и прядильня',cat:'craft',cost:900,up:20,multi:[{i:'hide',in:2,o:{leather:2}},{i:'wool',in:4,o:{yarn:3}},{i:'yarn',in:3,o:{clothes:1},req:'loom'},{i:'leather',in:2,o:{lgoods:1},req:'sew'}],d:'2 шкуры → 2 кожи; 4 шерсти → 3 пряжи. С улучшениями шьёт вещи'},
+  bakery:{n:'Пекарня',cat:'craft',cost:900,up:20,conv:{i:'flour',in:4,o:'bread',out:8},multi:[{ins:{flour:2,eggs:2,milk:1},o:{buns:6},req:'pastry'},{ins:{flour:2,meat:2},o:{pies:4},req:'pies'},{ins:{flour:1,eggs:4,milk:2},o:{cakes:1},req:'cake'}],d:'4 муки → 8 хлеба в день'},
+  creamery:{n:'Сыроварня',cat:'craft',cost:1100,up:22,conv:{i:'milk',in:6,o:'cheese',out:2},d:'6 молока → 2 сыра в день'},
+  carpentry:{n:'Столярная мастерская',cat:'craft',cost:600,up:20,conv:{i:'wood',in:4,o:'furniture',out:2},d:'4 бревна → 2 мебели в день'},
+  smithy:{n:'Кузница',cat:'craft',cost:950,up:30,conv:{i:'iron',in:4,o:'tools',out:2},d:'4 железа → 2 инструмента в день'},
+  shop:{n:'Лавка',cat:'shop',cost:500,up:20,sell:12,d:'продаёт до 12 товаров в день в розницу'},
+  store:{n:'Универмаг',cat:'shop',cost:1600,up:50,sell:30,d:'продаёт до 30 товаров в день в розницу'},
+  warehouse:{n:'Склад',cat:'any',cost:500,up:10,d:'+150 мест для каждого товара'},
+  guard:{n:'Сторожка',cat:'any',cost:400,up:15,d:'вдвое снижает шанс грабежа и поджога'}};
+function rProfit(r){let v=0;for(const o in r.o)v+=r.o[o]*G.price[o];for(const k in r.ins)v-=r.ins[k]*G.price[k];return v}
+function recipes(p){const b=BT[p.bld.type];const R=b.multi.filter(r=>!r.req||(p.bld.ups&&p.bld.ups[r.req]));if(b.conv)R.push({ins:{[b.conv.i]:b.conv.in},o:{[b.conv.o]:b.conv.out},conv:true});return R.sort((x,y)=>rProfit(y)-rProfit(x))}
+for(const t in BT)if(BT[t].multi)for(const r of BT[t].multi)if(!r.ins)r.ins={[r.i]:r.in};
+const FARMLAND_OK=['field','garden','dairy','coop','pigsty','sheepfold','slaughter','elevator','mill','vegbase','warehouse','guard'];
+const MACH={
+  t1:{tier:1,n:'Трактор «Пахарь»',k:'tractor',cost:400,eff:0.8,d:'старенький: навесное работает на 80%'},
+  t2:{tier:2,n:'Трактор «Буран»',k:'tractor',cost:900,eff:1,d:'надёжный: навесное работает на 100%'},
+  t3:{tier:3,n:'Трактор «Титан»',k:'tractor',cost:1800,eff:1.25,d:'мощный: навесное работает на 125%'},
+  s1:{tier:1,n:'Простая сеялка',k:'seeder',cost:150,red:0.3,d:'посев быстрее на 30%'},
+  s2:{tier:2,n:'Пневматическая сеялка',k:'seeder',cost:450,red:0.45,d:'посев быстрее на 45%'},
+  s3:{tier:3,n:'Широкозахватная сеялка',k:'seeder',cost:1000,red:0.6,d:'посев быстрее на 60%'},
+  p1:{tier:1,n:'Навесной опрыскиватель',k:'sprayer',cost:180,red:0.2,d:'созревание быстрее на 20%, можно гербициды'},
+  p2:{tier:2,n:'Опрыскиватель-разбрасыватель',k:'sprayer',cost:500,red:0.3,d:'созревание быстрее на 30%, можно гербициды'},
+  p3:{tier:3,n:'Дождевальная машина',k:'sprayer',cost:1100,red:0.4,d:'созревание быстрее на 40%, можно гербициды'},
+  c1:{tier:1,n:'Старый комбайн',k:'combine',cost:700,red:0.4,d:'уборка быстрее на 40%, без потерь'},
+  c2:{tier:2,n:'Комбайн «Колос»',k:'combine',cost:1600,red:0.6,d:'уборка быстрее на 60%, без потерь'},
+  c3:{tier:3,n:'Комбайн «Гигант»',k:'combine',cost:3200,red:0.75,d:'уборка быстрее на 75%, без потерь'},
+  t4:{tier:4,n:'Трактор «Атлант»',k:'tractor',cost:3600,eff:1.5,d:'новейший: навесное работает на 150%'},
+  s4:{tier:4,n:'Посевной комплекс',k:'seeder',cost:2200,red:0.7,d:'посев быстрее на 70%'},
+  p4:{tier:4,n:'Опрыскиватель с GPS',k:'sprayer',cost:2400,red:0.5,d:'созревание быстрее на 50%, можно гербициды'},
+  c4:{tier:4,n:'Комбайн «Атлант»',k:'combine',cost:6400,red:0.85,d:'уборка быстрее на 85%, без потерь'}};
+const TIER=[null,{n:'медь',c:'#c8834a'},{n:'серебро',c:'#c4ccd6'},{n:'золото',c:'#f2c94c'},{n:'алмаз',c:'#6fe3f0'}];
+const tierTag=t=>'<i class="gem" style="--tc:'+TIER[t].c+'" title="'+TIER[t].n+'"></i>';
+const MACHK={tractor:'Трактор',seeder:'Сеялка (нужен трактор)',sprayer:'Опрыскиватель (нужен трактор)',combine:'Комбайн'};
+const BUP={
+  mill:[{id:'stones',n:'Новые жернова',cost:400,m:0.2},{id:'motor',n:'Электромотор',cost:900,m:0.3},{id:'auto',n:'Автоматизация помола',cost:1800,m:0.45,req:'motor'}],
+  vegbase:[{id:'wash',n:'Моечная машина',cost:400,m:0.2},{id:'sort',n:'Сортировочный стол',cost:800,m:0.3},{id:'pack',n:'Фасовочная линия',cost:1700,m:0.45,req:'sort'}],
+  pigsty:[{id:'feeder',n:'Кормораздатчик',cost:400,m:0.2},{id:'warm',n:'Тёплые станки',cost:900,m:0.3},{id:'mix',n:'Комбикорм',cost:700,feed:0.5}],
+  sheepfold:[{id:'shear',n:'Стригальная машинка',cost:350,m:0.25},{id:'past',n:'Огороженное пастбище',cost:800,m:0.3},{id:'breed',n:'Тонкорунная порода',cost:1500,m:0.4,req:'past'}],
+  slaughter:[{id:'hooks',n:'Подвесные пути',cost:500,m:0.2},{id:'cold',n:'Холодильная камера',cost:1000,m:0.3},{id:'line',n:'Разделочная линия',cost:2000,m:0.45,req:'cold'}],
+  tannery:[{id:'vats',n:'Дубильные чаны',cost:450,m:0.2},{id:'spin',n:'Прялка с мотором',cost:900,m:0.3},{id:'loom',n:'Ткацкий станок',cost:1200,make:'шерстяные вещи из пряжи'},{id:'sew',n:'Швейный цех',cost:1500,make:'кожаные сумки и ремни из кожи'}],
+  bakery:[{id:'mixer',n:'Тестомес',cost:400,m:0.2},{id:'oven',n:'Большая печь',cost:800,m:0.3},{id:'line',n:'Хлебный конвейер',cost:1700,m:0.45,req:'oven'},{id:'pastry',n:'Сдобный цех',cost:900,make:'булочки (мука, яйца, молоко)'},{id:'pies',n:'Пирожковая линия',cost:1100,make:'пироги с мясом (мука, мясо)'},{id:'cake',n:'Кондитерский цех',cost:1600,make:'торты (мука, яйца, молоко)',req:'pastry'}],
+  coop:[{id:'nest',n:'Гнёзда-несушки',cost:300,m:0.2},{id:'light',n:'Освещение и обогрев',cost:700,m:0.3},{id:'incub',n:'Инкубатор',cost:1400,m:0.4,req:'light'},{id:'mix',n:'Комбикорм',cost:500,feed:0.5}],
+  creamery:[{id:'past',n:'Пастеризатор',cost:500,m:0.2},{id:'cave',n:'Сырная камера',cost:900,m:0.3},{id:'auto',n:'Автоматическая линия',cost:1900,m:0.45,req:'cave'}],
+  carpentry:[{id:'saw',n:'Пилорама',cost:450,m:0.25},{id:'mach',n:'Деревообрабатывающие станки',cost:1100,m:0.35}],
+  smithy:[{id:'bellows',n:'Горн с мехами',cost:500,m:0.2},{id:'hammer',n:'Механический молот',cost:1300,m:0.4}],
+  shop:[{id:'shelf',n:'Новые витрины',cost:300,m:0.15},{id:'ads',n:'Реклама в газете',cost:500,m:0.2},{id:'till',n:'Касса и учёт',cost:700,m:0.15}],
+  store:[{id:'shelf',n:'Новые витрины',cost:600,m:0.15},{id:'ads',n:'Реклама в газете',cost:900,m:0.2},{id:'cold',n:'Холодильные витрины',cost:1400,m:0.2}],
+  elevator:[{id:'dry',n:'Зерносушилка',cost:500,cap:150},{id:'silo',n:'Дополнительный силос',cost:900,cap:300}],
+  warehouse:[{id:'rack',n:'Стеллажи',cost:350,cap:75},{id:'fork',n:'Погрузчик',cost:800,cap:100}],
+  dairy:[]};
+const HERD={milk:{n:'Молочное стадо',d:'даёт молоко каждый день'},meat:{n:'Мясное стадо',d:'бычки на бойню (мясо и шкуры), ест зерно'}};
+const BREED=[{n:'Обычная порода',m:0},{n:'Улучшенная порода',m:0.25,cost:700},{n:'Племенная порода',m:0.5,cost:1600}];
+const DAIRY_EQ={milk:[{id:'milker',n:'Доильный аппарат',cost:500,m:0.2},{id:'parlor',n:'Доильная установка «ёлочка»',cost:1400,m:0.4,req:'milker'},{id:'cool',n:'Охладитель молока',cost:350,m:0.1}],
+  meat:[{id:'feeder',n:'Кормораздатчик',cost:500,m:0.2},{id:'pen',n:'Откормочная площадка',cost:1200,m:0.35},{id:'mix',n:'Комбикормовый цех',cost:800,feed:0.5}]};
+const FUP={plow:{n:'Вспашка',lv:[null,{cost:100,y:0.05},{cost:250,y:0.1},{cost:500,y:0.15},{cost:900,y:0.2}],d:l=>'+'+Math.round(FUP.plow.lv[l].y*100)+'% урожая'},
+  irr:{n:'Орошение',lv:[null,{cost:250,y:0.1,g:0.05},{cost:500,y:0.15,g:0.1},{cost:900,y:0.2,g:0.15},{cost:1500,y:0.25,g:0.2}],d:l=>'+'+Math.round(FUP.irr.lv[l].y*100)+'% урожая, рост −'+Math.round(FUP.irr.lv[l].g*100)+'%, засуха не страшна'}};
+const upLv=(b,k)=>b.up&&b.up[k]?+b.up[k]:0;
+const PROC=['mill','vegbase','slaughter','tannery','bakery','creamery','carpentry','smithy'];
+const QUP={seed:{n:'Семена',for:['field','garden'],lv:[null,{cost:150},{cost:400},{cost:900},{cost:1800}],up:[0,1,2,4,6],d:l=>'качество урожая, цена +'+(l*12)+'%'},
+  care:{n:'Корма и ветеринар',for:['dairy','coop','pigsty','sheepfold'],lv:[null,{cost:250},{cost:600},{cost:1300},{cost:2500}],up:[0,3,6,10,15],d:l=>'качество продукции, цена +'+(l*12)+'%'},
+  qual:{n:'Контроль качества',for:PROC,lv:[null,{cost:300},{cost:700},{cost:1500},{cost:2800}],up:[0,3,6,10,15],d:l=>'цена товара +'+(l*9)+'%, хорошее сырьё добавляет ещё'},
+  staff:{n:'Персонал',for:['shop','store'],lv:[null,{cost:200},{cost:500},{cost:1000},{cost:2000}],up:[0,8,16,28,45],d:l=>'+'+(l*12)+'% покупателей, зарплата '+QUP.staff.up[l]+' ₽/день'},
+  decor:{n:'Оформление',for:['shop','store'],lv:[null,{cost:300},{cost:700},{cost:1400},{cost:2800}],up:[0,0,0,0,0],d:l=>'+'+(l*10)+'% покупателей'}};
+const qMul=q=>1+0.12*(q||0);
+function srcQ(p){const b=p.bld;if(BT[b.type].crop)return upLv(b,'seed');if(b.type==='dairy'||b.type==='coop'||b.type==='pigsty'||b.type==='sheepfold')return upLv(b,'care');return upLv(b,'qual')}
+function shopAttr(p){return 1+0.12*upLv(p.bld,'staff')+0.10*upLv(p.bld,'decor')}
+const CATN={farm:'фермерство',craft:'ремесло',shop:'торговля',any:'для всех'};
+const PATHS={
+  farm:{n:'Фермер',start:[8,3],bld:'field',d:'Поля, огороды, коровники и мельницы дают на 50% больше. Можно покупать технику и строить элеваторы.',
+    svg:'<svg viewBox="0 0 54 54"><rect width="54" height="54" rx="12" fill="#3d3220"/><path d="M27 46V14" stroke="#e3c04f" stroke-width="3"/><g fill="#e3c04f"><ellipse cx="22" cy="18" rx="4" ry="7" transform="rotate(-25 22 18)"/><ellipse cx="32" cy="18" rx="4" ry="7" transform="rotate(25 32 18)"/><ellipse cx="21" cy="29" rx="4" ry="7" transform="rotate(-25 21 29)"/><ellipse cx="33" cy="29" rx="4" ry="7" transform="rotate(25 33 29)"/><ellipse cx="27" cy="11" rx="3.5" ry="6"/></g></svg>'},
+  shop:{n:'Лавочник',start:[4,3],bld:'shop',d:'Лавки продают в полтора раза больше. В центре города покупателей больше всего.',
+    svg:'<svg viewBox="0 0 54 54"><rect width="54" height="54" rx="12" fill="#3d3220"/><rect x="13" y="26" width="28" height="18" fill="#efe2c4"/><rect x="23" y="32" width="8" height="12" fill="#7a5230"/><path d="M10 26h34l-4-10H14z" fill="#d9483b"/><path d="M17 16l-2 10M24 16v10M30 16v10M37 16l2 10" stroke="#fff" stroke-width="3"/></svg>'},
+  craft:{n:'Ремесленник',start:[3,6],bld:'carpentry',d:'Пекарни, сыроварни и мастерские производят на 50% больше. Перерабатывайте чужое сырьё в дорогой товар.',
+    svg:'<svg viewBox="0 0 54 54"><rect width="54" height="54" rx="12" fill="#3d3220"/><rect x="25" y="20" width="5" height="26" rx="2" fill="#b07a42" transform="rotate(35 27 33)"/><rect x="14" y="12" width="22" height="10" rx="2" fill="#9aa3ad" transform="rotate(35 25 17)"/></svg>'}};
+const RIVALS=[{n:'Купец Гаврилов',c:'#8a4fd6',like:['shop','store','garden','carpentry']},{n:'Фомина',c:'#e07a2e',like:['field','dairy','shop','smithy']}];
+const LAYOUT=(()=>{const inner=['ehehehe','haehehh','eehehee','ehPMThe','aeheheb','hbeheah','eheehee'];return ['fffffffff',...inner.map(r=>'f'+r+'f'),'fffffffff']})();
+const RIVAL_START=[[[2,2,'shop'],[1,5,'garden'],[6,6,'carpentry'],[0,2,'field']],[[6,2,'field'],[7,5,'dairy'],[2,6,'shop'],[8,7,'field']]];
+const S=14,N=9,C=4,HX=-90;
+const DIST={n:{n:'Заречье',day:12,cat:'farm',b:0.2,d:'плодородная земля: фермы +20%'},e:{n:'Торговый тракт',day:24,cat:'shop',b:0.3,d:'проезжая дорога: лавки +30% покупателей'},
+  s:{n:'Промзона',day:36,cat:'craft',b:0.25,d:'рабочие руки рядом: цеха и мастерские +25%'},w:{n:'Лесной край',day:48,cat:'any',b:0,cheap:0.5,d:'земля вдвое дешевле'}};
+const distOf=(i,j)=>j===0?'n':j===N-1?'s':i===0?'w':i===N-1?'e':null;
+const DAY_SEC=16, GOALS=[30000,75000,150000,300000,600000,1000000];
+
+/* ================= THREE ================= */
+const cvs=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const sky=new THREE.Color('#9fd0ef');scene.background=sky.clone();
+scene.fog=new THREE.Fog(sky.clone(),140,300);
+const camera=new THREE.PerspectiveCamera(45,1,0.5,600);
+const hemi=new THREE.HemisphereLight(0xeaf4ff,0x5a6a3a,0.7);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d6,0.95);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:300});
+sun.shadow.bias=-0.0006;scene.add(sun);scene.add(sun.target);
+
+const mats={};
+const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+const winMat=new THREE.MeshLambertMaterial({color:0x3a4656,emissive:0xffc860,emissiveIntensity:0});
+const fireMat=new THREE.MeshBasicMaterial({color:0xff8a2a});
+function mk(geo,m,x,y,z){const o=new THREE.Mesh(geo,typeof m==='string'?mat(m):m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;return o}
+const bx=(g,w,h,d,c,x=0,y=0,z=0)=>{const m=mk(new THREE.BoxGeometry(w,h,d),c,x,y+h/2,z);g.add(m);return m};
+const cy=(g,rt,rb,h,c,x=0,y=0,z=0,s=10)=>{const m=mk(new THREE.CylinderGeometry(rt,rb,h,s),c,x,y+h/2,z);g.add(m);return m};
+const sp=(g,r,c,x,y,z)=>{const m=mk(new THREE.SphereGeometry(r,10,8),c,x,y,z);g.add(m);return m};
+function gable(g,w,h,len,c,x,y,z,ry=0){const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.lineTo(-w/2,0);
+  const geo=new THREE.ExtrudeGeometry(s,{depth:len,bevelEnabled:false});geo.translate(0,0,-len/2);const m=mk(geo,c,x,y,z);m.rotation.y=ry;g.add(m);return m}
+function pyr(g,w,h,c,x,y,z){const m=mk(new THREE.ConeGeometry(w*0.7071,h,4),c,x,y+h/2,z);m.rotation.y=Math.PI/4;g.add(m);return m}
+function windows(g,w,h,d,y,n=2,floors=1){for(let f=0;f<floors;f++)for(let k=0;k<n;k++){const x=-w/2+(k+0.5)*w/n;const m=mk(new THREE.BoxGeometry(0.7,0.7,0.06),winMat,x,y+0.9+f*1.6,d/2+0.03);m.castShadow=false;g.add(m)}}
+
+// земля
+{
+  const geo=new THREE.PlaneGeometry(420,420,60,60);geo.rotateX(-Math.PI/2);
+  const col=[];const a=new THREE.Color('#6fa84a'),b=new THREE.Color('#8cbc57'),t=new THREE.Color();
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);const e=Math.max(Math.abs(x),Math.abs(z));
+    if(e>110)pos.setY(i,(e-110)*0.25*(0.6+0.4*Math.sin(x*0.07+z*0.05)));
+    t.copy(a).lerp(b,0.5+0.5*Math.sin(x*0.09)*Math.cos(z*0.07));col.push(t.r,t.g,t.b)}
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+  const g=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));g.receiveShadow=true;scene.add(g);
+  // дороги
+  const roadM=mat('#8c8478'),L=N*S+8;
+  for(let k=0;k<=N;k++){const p=(k-N/2)*S;
+    const r1=new THREE.Mesh(new THREE.BoxGeometry(L,0.1,4),roadM);r1.position.set(0,0.05,p);r1.receiveShadow=true;scene.add(r1);
+    const r2=new THREE.Mesh(new THREE.BoxGeometry(4,0.1,L),roadM);r2.position.set(p,0.06,0);r2.receiveShadow=true;scene.add(r2)}
+  // дорога к логову
+  const r3=new THREE.Mesh(new THREE.BoxGeometry(3,0.1,26),mat('#7d6a52'));r3.position.set(HX+11,0.05,HX+11);r3.rotation.y=Math.PI/4;r3.receiveShadow=true;scene.add(r3);
+  // деревья вокруг
+  const trees=new THREE.Group();scene.add(trees);
+  for(let i=0;i<260;i++){let x=R(-130,130),z=R(-130,130);const e=Math.max(Math.abs(x),Math.abs(z));if(e<84)continue;if(Math.hypot(x-HX,z-HX)<10)continue;
+    tree(trees,x,z,R(0.8,1.5))}
+}
+function tree(g,x,z,s){const t=new THREE.Group();cy(t,0.18,0.25,1.4,'#6b4a2b');
+  const kind=Math.random()<0.5;if(kind){const c=mk(new THREE.ConeGeometry(1.2,2.6,7),'#2f6b3a',0,2.6,0);t.add(c);const c2=mk(new THREE.ConeGeometry(0.9,2,7),'#3a7d44',0,3.7,0);t.add(c2)}
+  else{sp(t,1.2,'#4f8f3a',0,2.4,0);sp(t,0.8,'#5d9e44',0.5,3.1,0.2)}
+  t.position.set(x,0,z);t.scale.setScalar(s);t.rotation.y=R(0,6);g.add(t);return t}
+
+/* ================= УЧАСТКИ ================= */
+const plots=[];
+const plotPickers=[];
+const ringOf=(i,j)=>Math.max(Math.abs(i-C),Math.abs(j-C));
+const PLOT_PRICE=[0,1200,750,420,260,320];
+function plotXZ(i,j){return[(i-C)*S,(j-C)*S]}
+const HOUSE_WALL=['#efe2c4','#e8c9a0','#cfe0e8','#f2d6d0','#d9e6c3','#e9dfb5'];
+const HOUSE_ROOF=['#a3463a','#6b4a3a','#4b6d8a','#8a5a2b','#5b7a4a'];
+
+function buildHouse(g,w,d,floors){const wall=pick(HOUSE_WALL),roof=pick(HOUSE_ROOF),h=1.8*floors+0.4;
+  bx(g,w,h,d,wall);windows(g,w,h,d,0,Math.max(2,Math.round(w/1.6)),floors);bx(g,0.9,1.4,0.1,'#6b4a2b',0,0,d/2+0.04);
+  gable(g,w+0.5,1.6,d+0.5,roof,0,h,0,Math.PI/2*0)}
+const MODELS={
+  house(g){const w=R(3.6,5),d=R(3.4,4.4),f=Math.random()<0.4?2:1;const h=new THREE.Group();buildHouse(h,w,d,f);h.rotation.y=pick([0,Math.PI/2,Math.PI,-Math.PI/2]);g.add(h);
+    if(Math.random()<0.7)tree(g,R(-4,-3),R(3,4),0.7);bx(g,8.6,0.5,0.15,'#d8c9a5',0,0,4.4)},
+  field(g){bx(g,9.2,0.1,9.2,'#6e4f30',0,0,0);const m=new THREE.MeshLambertMaterial({color:'#e3c04f'});const rows=[];
+    for(let k=0;k<6;k++){const geo=new THREE.BoxGeometry(8.4,0.9,0.8);geo.translate(0,0.45,0);const r=mk(geo,m,0,0.1,-3.6+k*1.45);g.add(r);rows.push(r)}
+    g.userData.crop={rows,m,ripe:'#e3c04f'};cy(g,0.06,0.06,2,'#6b4a2b',4.3,0,4.3);bx(g,1.2,0.12,0.12,'#6b4a2b',4.3,1.5,4.3);sp(g,0.25,'#e8d9a5',4.3,2.1,4.3)},
+  garden(g){bx(g,9.2,0.1,9.2,'#6b4a2e',0,0,0);const m=new THREE.MeshLambertMaterial({color:'#7cc256'});const rows=[];
+    for(let k=0;k<5;k++){const r=new THREE.Group();r.position.set(-1.2,0.15,-3.4+k*1.6);bx(r,6.4,0.12,0.9,'#4f6f2a');for(let q=0;q<5;q++){const s2=mk(new THREE.SphereGeometry(0.4,8,6),m,-2.6+q*1.3,0.35,0);r.add(s2)}g.add(r);rows.push(r)}
+    g.userData.crop={rows,m,ripe:'#8fd05a'};const s=new THREE.Group();bx(s,2,1.8,2.2,'#a0703c');gable(s,2.4,1,2.6,'#6b4a2b',0,1.8,0);s.position.set(3.6,0,1);g.add(s)},
+  elevator(g){for(let k=0;k<3;k++){cy(g,1.3,1.3,7,'#c9c4b8',-2.6+k*2.6,0,-1.5,16);const t=mk(new THREE.ConeGeometry(1.35,1,16),'#9a948a',-2.6+k*2.6,7.5,-1.5);g.add(t)}
+    bx(g,1.4,9.5,1.4,'#8a8580',3.6,0,-1.5);bx(g,8.6,0.3,0.4,'#7a756c',0,8.6,-1.5);bx(g,3,2,2.4,'#a3463a',2,0,2.4);bx(g,3.4,0.2,2.8,'#5a3a2e',2,2,2.4)},
+  vegbase(g){bx(g,7.4,2.6,4.4,'#c9d6b8',0,0,-1.4);const r=mk(new THREE.BoxGeometry(7.8,0.3,5),'#4f7a3a',0,2.75,-1.4);r.rotation.x=0.06;g.add(r);bx(g,2,1.8,0.1,'#5a4632',-1.8,0,0.85);windows(g,7.4,2.6,4.4,0.4,3);
+    for(let k=0;k<5;k++){bx(g,0.9,0.6,0.7,'#8a6a46',-3+k*1.4,0,2.6);sp(g,0.22,pick(['#6dbb4a','#e07a2e','#c0503a','#e3c04f']),-3+k*1.4,0.7,2.6)}
+    cy(g,0.35,0.35,3.4,'#9aa3ad',3,2.6,-2.6,8);g.userData.smoke=[3,6.2,-2.6]},
+  pigsty(g){const b=new THREE.Group();bx(b,6,1.8,3.6,'#d8c8a8');gable(b,3.8,1.3,6.4,'#a84a3a',0,1.8,0,Math.PI/2);windows(b,6,1.8,3.6,0.2,3);b.position.set(-0.8,0,-2);g.add(b);
+    for(let k=0;k<4;k++){const c=new THREE.Group();bx(c,0.9,0.55,0.55,'#f0a0a8',0,0.25,0);bx(c,0.25,0.3,0.35,'#e88a94',0.55,0.4,0);c.position.set(-3+k*1.8,0,2.4);c.rotation.y=R(-1,1);g.add(c)}
+    bx(g,8.6,0.1,3.2,'#6b4a2e',0,0,2.6);for(let k=0;k<8;k++)bx(g,0.12,0.7,0.12,'#8a6a46',-4.2+k*1.2,0,4.2)},
+  coop(g){const b=new THREE.Group();bx(b,4.6,2,3.2,'#e8d8b0');gable(b,3.6,1.4,5,'#8a4a2e',0,2,0,Math.PI/2);bx(b,0.6,0.8,0.1,'#4a3a2a',0,0.3,1.62);b.position.set(-1.6,0,-2.2);g.add(b);bx(g,8.6,0.06,4.4,'#b8a070',0,0,1.8);
+    for(let k=0;k<8;k++){const c=new THREE.Group();sp(c,0.28,pick(['#f4f0e4','#c8743a','#f4f0e4']),0,0.35,0);sp(c,0.14,'#f4f0e4',0.25,0.6,0);bx(c,0.1,0.12,0.06,'#d83a2a',0.25,0.72,0);c.position.set(R(-3.5,3.5),0,R(0.4,3.6));c.rotation.y=R(0,6);g.add(c)}
+    for(let k=0;k<9;k++)bx(g,0.08,0.7,0.08,'#cfc6b4',-4.3+k*1.075,0,4.1);bx(g,8.6,0.5,0.03,'#d8d0c0',0,0.2,4.1)},
+  sheepfold(g){const b=new THREE.Group();bx(b,4.4,2,3,'#a88a5a');gable(b,3.2,1.3,4.8,'#6a5a3a',0,2,0,Math.PI/2);b.position.set(-2.2,0,-2.4);g.add(b);bx(g,9,0.08,5,'#6faa4a',0,0,1.6);
+    for(let k=0;k<6;k++){const c=new THREE.Group();sp(c,0.5,'#f4f0e4',0,0.7,0);sp(c,0.22,'#2b2b2b',0.5,0.85,0);for(const[a,b2]of[[-0.25,-0.2],[0.25,-0.2],[-0.25,0.2],[0.25,0.2]])bx(c,0.1,0.4,0.1,'#2b2b2b',a,0,b2);c.position.set(R(-3.5,3.5),0,R(0.2,3.6));c.rotation.y=R(0,6);g.add(c)}
+    for(let k=0;k<9;k++)bx(g,0.12,0.8,0.12,'#8a6a46',-4.4+k*1.1,0,4.3)},
+  slaughter(g){bx(g,7,3,4.4,'#a8a29a',0,0,-1.4);bx(g,7.4,0.4,4.8,'#6a625c',0,3,-1.4);windows(g,7,3,4.4,0.6,4);bx(g,2.2,2.2,0.1,'#4a4a50',-1.8,0,0.85);
+    bx(g,2.4,1.4,1.6,'#e8e4dc',2.6,0,2.4);bx(g,0.8,3.6,0.8,'#7a5a4a',2.8,3.4,-2.6);g.userData.smoke=[2.8,7.4,-2.6];for(let k=0;k<5;k++)bx(g,0.14,0.9,0.14,'#8a6a46',-4+k*0.8,0,3.6)},
+  tannery(g){const b=new THREE.Group();bx(b,5.6,2.6,3.8,'#8a6a4a');gable(b,4.2,1.6,6,'#4a3a2a',0,2.6,0,Math.PI/2);windows(b,5.6,2.6,3.8,0.3,3);bx(b,1.4,1.9,0.1,'#3a2a1a',0,0,1.92);b.position.set(-1,0,-1.8);g.add(b);
+    for(let k=0;k<3;k++){bx(g,0.1,2,0.1,'#6b4a2b',1.6+k*1.2,0,2.2);bx(g,1,1.2,0.05,pick(['#9a6a40','#7a4a2a','#b07a4a']),2.1+k*1.2,0.7,2.2)}bx(g,4,0.08,0.08,'#6b4a2b',3.4,2,2.2);
+    for(let k=0;k<3;k++)cy(g,0.35,0.35,0.6,pick(['#d8c8f0','#b48ad8','#ece6d6']),-3+k*0.9,0,2.8,10)},
+  mill(g){const b=new THREE.Group();cy(b,1.6,2.2,5.5,'#e8dcc0',0,0,0,8);const r=mk(new THREE.ConeGeometry(1.9,2,8),'#8a4a2e',0,6.5,0);b.add(r);bx(b,1,1.6,0.1,'#6b4a2b',0,0,2.05);
+    const hub=new THREE.Group();hub.position.set(0,5,2.1);for(let k=0;k<4;k++){const arm=new THREE.Group();arm.rotation.z=k*Math.PI/2;bx(arm,0.18,4.2,0.08,'#6b4a2b',0,0,0);bx(arm,0.9,3.2,0.05,'#f4ecd8',0.55,0.9,0.05);hub.add(arm)}
+    sp(hub,0.3,'#6b4a2b',0,0,0.1);b.add(hub);b.position.set(-1,0,-1);g.add(b);g.userData.spin=hub;for(let k=0;k<3;k++)bx(g,0.9,0.7,0.6,'#efe6d2',2.6,k*0.7*0,2.6-k*0.8)},
+  bakery(g){const b=new THREE.Group();bx(b,5.6,3,4.2,'#f0d9b5');windows(b,5.6,3,4.2,0.2,3);bx(b,1.1,1.8,0.1,'#7a4a2a',0,0,2.12);gable(b,6.2,1.7,4.7,'#8a4a2e',0,3,0);
+    bx(b,0.8,2.4,0.8,'#9a6a4a',1.8,3.2,-0.8);bx(b,2.2,0.5,0.1,'#c98a4a',0,2.5,2.15);b.position.set(0,0,-1);g.add(b);g.userData.smoke=[1.8,5.8,-1.8];
+    bx(g,1.6,0.8,0.8,'#a0703c',-2.6,0,3.3);sp(g,0.32,'#c98a4a',-2.9,1.0,3.3);sp(g,0.32,'#b8783a',-2.3,1.0,3.3)},
+  creamery(g){const b=new THREE.Group();bx(b,6,2.8,4.4,'#f4f1ea');windows(b,6,2.8,4.4,0.2,3);bx(b,1.2,1.8,0.1,'#4b6d8a',0,0,2.22);gable(b,6.6,1.5,4.9,'#4b6d8a',0,2.8,0);b.position.set(0,0,-1);g.add(b);
+    for(let k=0;k<3;k++){const w=mk(new THREE.CylinderGeometry(0.6,0.6,0.45,16),'#f2c94c',-2.4+k*1.4,0.25,3.2);g.add(w)}cy(g,0.9,0.9,2.4,'#c8ccd2',3.2,0,2.6,12)},
+  warehouse(g){const b=new THREE.Group();bx(b,8,3.4,6,'#9a8a74');const r=mk(new THREE.CylinderGeometry(3.1,3.1,8.2,16,1,false,0,Math.PI),'#6a7480',0,3.4,0);r.rotation.z=Math.PI/2;r.rotation.y=0;b.add(r);
+    bx(b,2.6,2.6,0.1,'#5a4a3a',0,0,3.02);b.position.set(0,0,-0.6);g.add(b);for(let k=0;k<3;k++)bx(g,0.9,0.9,0.9,'#c49a6c',-3+k*1.1,0,3.6)},
+  dairy(g){const b=new THREE.Group();bx(b,5.4,2.8,4,'#b33b2e');gable(b,4.6,2,6,'#5a3a2e',0,2.8,0,Math.PI/2);bx(b,1.6,2,0.1,'#f2efe6',0,0,2.02);windows(b,5.4,2.8,4,0.6,2);b.position.set(-1,0,-1.6);g.add(b);
+    for(let k=0;k<3;k++){const c=new THREE.Group();bx(c,1.2,0.7,0.6,'#f4f1ea',0,0.5,0);bx(c,0.4,0.4,0.4,'#2b2b2b',0.75,0.9,0);bx(c,0.3,0.3,0.62,'#2b2b2b',-0.2,0.85,0);for(const[a,b2]of[[-0.4,-0.2],[0.4,-0.2],[-0.4,0.2],[0.4,0.2]])bx(c,0.12,0.5,0.12,'#e8e2d6',a,0,b2);c.position.set(-3+k*2.6,0,3);c.rotation.y=R(-1,1);g.add(c)}
+    for(let k=0;k<9;k++)bx(g,0.15,0.9,0.15,'#8a6a46',-4.4+k*1.1,0,4.5);bx(g,9,0.12,0.1,'#8a6a46',0,0.7,4.5)},
+  carpentry(g){const b=new THREE.Group();bx(b,5,2.4,3.6,'#a0703c');gable(b,4,1.5,5.6,'#6b4a2b',0,2.4,0,Math.PI/2);windows(b,5,2.4,3.6,0,2);bx(b,1.6,1.8,0.1,'#5a3a20',0,0,1.82);b.position.set(-1,0,-1.8);g.add(b);
+    for(let r=0;r<3;r++)for(let k=0;k<3-r;k++){const l=mk(new THREE.CylinderGeometry(0.32,0.32,3,8),'#7a5230',2.8,0.35+r*0.6,1.6+k*0.66+r*0.33);l.rotation.x=Math.PI/2;l.rotation.z=Math.PI/2;g.add(l)}
+    bx(g,1.6,0.8,0.5,'#c49a6c',-2,0,3)},
+  smithy(g){const b=new THREE.Group();bx(b,5,2.6,4,'#8a8580');gable(b,4.4,1.4,5.6,'#4a4a52',0,2.6,0,Math.PI/2);windows(b,5,2.6,4,0,2);bx(b,1.6,1.8,0.1,'#3a2a20',0,0,2.02);b.position.set(-0.8,0,-1.6);g.add(b);
+    bx(g,0.9,4.8,0.9,'#6a625c',1.2,0,-2.6);bx(g,0.8,0.5,0.5,'#3a3a40',2.6,0,2.4);bx(g,1.2,0.3,0.4,'#3a3a40',2.6,0.5,2.4);g.userData.smoke=[1.2,5.2,-2.6]},
+  shop(g){const b=new THREE.Group();bx(b,6,3,4.4,'#efe2c4');windows(b,6,3,4.4,0.2,3);bx(b,1.1,1.8,0.1,'#7a4a2a',0,0,2.22);gable(b,6.6,1.6,4.9,'#a3463a',0,3,0,Math.PI/2*0);
+    for(let k=0;k<6;k++){const a=mk(new THREE.BoxGeometry(1,0.08,1.5),k%2?'#ffffff':'#d9483b',-2.5+k*1,2.35,3);a.rotation.x=0.35;b.add(a)}
+    bx(b,2.6,0.6,0.12,'#3a3128',0,3.2,2.3);b.position.set(0,0,-0.8);g.add(b);bx(g,1.2,0.7,0.8,'#c49a6c',-2.4,0,3.4);sp(g,0.3,'#d9483b',-2.6,0.95,3.3);sp(g,0.3,'#e3c04f',-2.2,0.95,3.5)},
+  store(g){const b=new THREE.Group();bx(b,8,5.2,5.4,'#d9cdb2');windows(b,8,5.2,5.4,0.2,4,2);bx(b,1.8,2,0.1,'#3a5a7a',0,0,2.72);bx(b,8.4,0.4,5.8,'#7a5a3a',0,5.2,0);
+    bx(b,5,1,0.2,'#f2b632',0,5.6,2.6);for(let k=0;k<8;k++){const a=mk(new THREE.BoxGeometry(1,0.08,1.4),k%2?'#ffffff':'#2f7a5a',-3.5+k,2.5,3.4);a.rotation.x=0.35;b.add(a)}b.position.set(0,0,-1.4);g.add(b)},
+  guard(g){for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])bx(g,0.25,4,0.25,'#7a5230',a,0,b);bx(g,2.8,0.25,2.8,'#8a6a46',0,4,0);pyr(g,3.2,1.6,'#5a3a2e',0,5.2,0);
+    for(const[a,b,w,d]of[[0,1.35,2.8,0.1],[0,-1.35,2.8,0.1],[1.35,0,0.1,2.8],[-1.35,0,0.1,2.8]])bx(g,w,0.9,d,'#8a6a46',a,4.25,b);const l=mk(new THREE.SphereGeometry(0.2,8,6),winMat,0,4.8,0);g.add(l);bx(g,9,0.5,0.15,'#8a6a46',0,0,4.4)},
+  market(g){bx(g,9.6,0.12,9.6,'#b9ad98',0,0,0);cy(g,1.8,2,0.7,'#9a948a',0,0.1,0,16);cy(g,1.5,1.5,0.1,'#5fa8d8',0,0.75,0,16);cy(g,0.25,0.3,1.8,'#9a948a',0,0.8,0,8);cy(g,0.7,0.5,0.3,'#9a948a',0,2.4,0,10);
+    const cols=['#d9483b','#2f7a5a','#f2b632','#4b6d8a'];for(let k=0;k<4;k++){const s=new THREE.Group();bx(s,2.4,0.9,1.2,'#a0703c');for(const[a,b]of[[-1.1,-0.5],[1.1,-0.5],[-1.1,0.5],[1.1,0.5]])bx(s,0.1,2.2,0.1,'#6b4a2b',a,0,b);
+      const r=mk(new THREE.BoxGeometry(2.8,0.1,1.7),cols[k],0,2.3,0);r.rotation.x=0.2;s.add(r);sp(s,0.25,pick(['#e3c04f','#d9483b','#6dbb4a']),-0.5,1.1,0);sp(s,0.25,pick(['#e3c04f','#f2f2ea','#6dbb4a']),0.4,1.1,0.1);
+      const a=k*Math.PI/2;s.position.set(Math.sin(a)*3.4,0,Math.cos(a)*3.4);s.rotation.y=a;g.add(s)}},
+  police(g){const b=new THREE.Group();bx(b,8,3.6,5.2,'#e9edf2');bx(b,8.2,0.6,5.4,'#2f5fb8',0,3.6,0);windows(b,8,3.6,5.2,0.2,4,1);bx(b,1.6,2.2,0.1,'#24447f',0,0,2.62);bx(b,2.8,0.6,0.15,'#2f5fb8',0,2.6,2.65);
+    const l=mk(new THREE.BoxGeometry(0.7,0.4,0.7),new THREE.MeshBasicMaterial({color:0x3f8cff}),0,4.4,0);b.add(l);b.userData.lamp=l;b.position.set(0,0,-1.6);g.add(b);g.userData.lamp=l;
+    cy(g,0.07,0.07,6,'#c8c8c8',-4.2,0,3.6,6);bx(g,1.4,0.9,0.05,'#2f5fb8',-3.5,5,3.6)},
+  tax(g){bx(g,9,0.4,7,'#cfc6b4',0,0,-0.6);bx(g,8.4,0.4,6.4,'#d8d0bf',0,0.4,-0.6);bx(g,7.6,3.6,4.2,'#e8e0cc',0,0.8,-1.4);
+    for(let k=0;k<5;k++)cy(g,0.3,0.34,3.6,'#f4efe2',-3.2+k*1.6,0.8,1.4,12);bx(g,8,0.5,4.4+2,'#d8d0bf',0,4.4,-0.6);gable(g,8,1.4,6.4,'#cfc6b4',0,4.9,-0.6,0);
+    windows(g,7.6,3.6,4.2,0.8,3);bx(g,2.4,0.4,0.1,'#2f7a5a',0,4.5,2.6)},
+  hideout(g){const b=new THREE.Group();bx(b,4.6,2.2,3.6,'#5a4632');gable(b,4.2,1.2,5.4,'#6a4a3a',0,2.2,0,Math.PI/2);windows(b,4.6,2.2,3.6,-0.2,2);bx(b,1.2,1.6,0.1,'#2a1f16',0,0,1.82);b.rotation.y=0.3;g.add(b);
+    for(let k=0;k<4;k++)bx(g,0.8,0.8,0.8,'#8a6a46',R(-4,-2.5),k>2?0.8:0,R(2,3.5));
+    for(let k=0;k<6;k++){const s=mk(new THREE.BoxGeometry(0.5,0.25,0.25),'#6a6a6a',3+Math.cos(k)*0.8,0.12,3+Math.sin(k)*0.8);g.add(s)}
+    const f=mk(new THREE.ConeGeometry(0.45,0.9,6),fireMat,3,0.45,3);f.castShadow=false;g.add(f);g.userData.fire=f;
+    const pl=new THREE.PointLight(0xff8a3a,1.2,14);pl.position.set(3,1.4,3);g.add(pl);g.userData.light=pl},
+  locked(g){bx(g,9.4,0.06,9.4,'#5f8f3e',0,0,0);for(let k=0;k<4;k++)sp(g,R(0.6,1.1),pick(['#3f7a34','#4f8f3a','#35692c']),R(-3.5,3.5),0.4,R(-3.5,3.5));if(Math.random()<0.6)tree(g,R(-3,3),R(-3,3),R(0.6,0.9))},
+  empty(g){bx(g,9.4,0.06,9.4,'#b8a57a',0,0,0);cy(g,0.08,0.08,1.6,'#6b4a2b',3.6,0,3.6,6);const s=bx(g,1.6,0.8,0.08,'#f4ecd8',3.6,1.2,3.6);s.rotation.y=-0.4},
+  construction(g){bx(g,7,0.3,6,'#9a8a6a',0,0,0);const m=new THREE.LineBasicMaterial({color:0xc49a6c});const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6,3.2,5,2,2,2)),m);e.position.y=1.9;g.add(e);
+    for(let k=0;k<3;k++)bx(g,2.4,0.2,0.4,'#c49a6c',-1.5,0.3+k*0.2,2.2);bx(g,0.8,0.8,0.8,'#9a948a',2,0.3,2)}
+};
+
+function plotBase(p){const o=p.owner;let c='#a89a74';if(o==='town')c='#a8a094';else if(o==='player')c='#c9a95a';else if(o==='r0'||o==='r1')c=RIVALS[+o[1]].c;return c}
+function makePlot(i,j,kind,owner){const[x,z]=plotXZ(i,j);const p={i,j,x,z,ring:ringOf(i,j),owner,kind,bld:null,g:new THREE.Group(),idx:plots.length};p.dist=p.ring===5?distOf(i,j):null;
+  p.g.position.set(x,0,z);scene.add(p.g);
+  const pk=new THREE.Mesh(new THREE.BoxGeometry(10.4,0.2,10.4),new THREE.MeshLambertMaterial({color:'#a89a74'}));pk.position.set(x,0.1,z);pk.receiveShadow=true;pk.userData.plot=p.idx;scene.add(pk);p.pick=pk;plotPickers.push(pk);
+  plots.push(p);return p}
+function flag(g,c){cy(g,0.06,0.06,3.2,'#ddd',-4.5,0.2,-4.5,6);const f=bx(g,1.2,0.7,0.05,c,-3.85,2.6,-4.5);return f}
+function redrawPlot(p){
+  while(p.g.children.length)p.g.remove(p.g.children[0]);p.g.userData={};
+  p.pick.material.color.set(plotBase(p));
+  const inner=new THREE.Group();inner.position.y=0.2;p.g.add(inner);
+  let model=p.kind;
+  if(p.bld){model=p.bld.built?p.bld.type:'construction'}
+  if(model==='empty'&&p.owner!=='none')model='ownedEmpty';
+  if(model==='empty'&&isLocked(p))model='locked';
+  if(model==='ownedEmpty'){bx(inner,9.4,0.06,9.4,p.ring===4?'#8a7a52':'#b0a07a',0,0,0)}
+  else if(model==='empty'&&p.ring===4){bx(inner,9.4,0.06,9.4,'#9c8c60',0,0,0);for(let k=0;k<5;k++)bx(inner,9,0.06,0.3,'#8a7a52',0,0.05,-3.6+k*1.8);cy(inner,0.08,0.08,1.6,'#6b4a2b',3.6,0,3.6,6);bx(inner,1.6,0.8,0.08,'#f4ecd8',3.6,1.2,3.6)}
+  else if(MODELS[model])MODELS[model](inner);
+  if(model==='house')inner.rotation.y=0;
+  if(p.owner==='player')flag(inner,'#f2b632');
+  else if(p.owner==='r0'||p.owner==='r1')flag(inner,RIVALS[+p.owner[1]].c);
+  if(p.bld&&p.bld.built&&upLv(p.bld,'irr')){const tc=TIER[upLv(p.bld,'irr')].c;const pipe=mk(new THREE.CylinderGeometry(0.12,0.12,9,6),tc,0,0.3,-4.5);pipe.rotation.z=Math.PI/2;inner.add(pipe);for(let k=0;k<4;k++){cy(inner,0.05,0.05,1.2,tc,-3.6+k*2.4,0.1,-4.5,5);sp(inner,0.13,'#4a8ad8',-3.6+k*2.4,1.35,-4.5)}}
+  p.g.userData.smoke=inner.userData.smoke;p.g.userData.lamp=inner.userData.lamp;p.g.userData.crop=inner.userData.crop;p.g.userData.spin=inner.userData.spin;if(p.veh){p.veh=null}
+  inner.traverse(o=>{o.userData.plot=p.idx});
+}
+
+/* ================= СОСТОЯНИЕ ================= */
+let G=null;
+function newGame(path){
+  for(const p of plots){scene.remove(p.g);scene.remove(p.pick)}plots.length=0;plotPickers.length=0;
+  G={path,money:2000,day:1,t:0.05,speed:1,paused:false,over:false,
+    rep:{police:0,tax:0,bandit:0,town:0},heat:0,gang:{str:50,alive:true},protect:0,offended:false,
+    inv:Object.fromEntries(Object.keys(GOODS).map(k=>[k,0])),assign:{},open:{},tenders:[],harv:{},goalIdx:0,
+    price:{},mods:{drought:0,fair:0,strike:0,cartel:0},week:{inc:0,exp:0},taxBonus:0,taxWeeks:0,
+    audit:null,cool:{},autoSell:true,autoBuy:true,keep:30,debtDays:0,bail:false,
+    rivals:RIVALS.map(r=>({...r,money:1800,frozen:0,anger:0,clean:Math.random()<0.4})),
+    stats:{earned:0,taxPaid:0,robbed:0},sel:null,lastSummary:''};
+  for(const k in GOODS)G.price[k]=GOODS[k].base;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const ch=LAYOUT[j][i];let kind='empty',owner='none';
+    if(ch==='h'){kind='house';owner='town'}else if(ch==='P'){kind='police';owner='town'}else if(ch==='T'){kind='tax';owner='town'}else if(ch==='M'){kind='market';owner='town'}
+    makePlot(i,j,kind,owner)}
+  RIVAL_START.forEach((list,ri)=>list.forEach(([i,j,t])=>{const p=plotAt(i,j);p.kind='empty';p.owner='r'+ri;p.bld={type:t,built:true,dis:0,up:{}}}));
+  const ps=PATHS[path];const sp=plotAt(ps.start[0],ps.start[1]);sp.kind='empty';sp.owner='player';sp.bld=newBld(ps.bld,true);
+  if(path==='farm'){sp.bld.crop={stage:1,prog:0.45};const s2=plotAt(8,4);s2.owner='player';s2.kind='empty';s2.bld=newBld('field',true);s2.bld.crop={stage:0,prog:0.5};G.money=1600}
+  if(path==='craft')G.inv.wood=8;
+  for(const p of plots)redrawPlot(p);
+  cam.x=sp.x*0.6;cam.z=sp.z*0.6+6;
+  logs.length=0;log('Добро пожаловать в Ольховск. Вы начинаете как '+ps.n.toLowerCase()+'.');
+  log('Подсказка: нажмите на участок с белой табличкой, чтобы купить его.');
+  select(sp.idx);renderAll();
+}
+const plotAt=(i,j)=>plots[j*N+i];
+function newBld(t,built){const b={type:t,built:!!built,dis:0,up:{}};if(BT[t].crop)b.crop={stage:0,prog:0};return b}
+const mine=()=>plots.filter(p=>p.owner==='player');
+const myB=t=>plots.filter(p=>p.owner==='player'&&p.bld&&p.bld.built&&(!t||p.bld.type===t));
+const hasGuard=()=>myB('guard').length>0;
+function costOf(t){const b=BT[t];return Math.round(b.cost*(b.cat==='any'||b.cat===G.path?1:1.4))}
+function curGoal(){return GOALS[G.goalIdx]||GOALS[GOALS.length-1]*Math.pow(2,G.goalIdx-GOALS.length+1)}
+function plotPrice(p){return Math.round(PLOT_PRICE[p.ring]*(p.dist&&DIST[p.dist].cheap?DIST[p.dist].cheap:1)*(1+(G.day-1)*0.006))}
+function distBonus(p,cat){if(!p.dist)return 1;const d=DIST[p.dist];return d.cat===cat?1+d.b:1}
+const isLocked=p=>p.dist&&!(G&&G.open&&G.open[p.dist]);
+function netWorth(){let v=G.money;for(const p of mine()){v+=plotPrice(p)*0.8;if(p.bld)v+=(costOf(p.bld.type)+eqValue(p.bld)+upgValue(p.bld))*0.5}for(const k in G.inv)v+=G.inv[k]*G.price[k];return v}
+function rivalWorth(ri){if(G.rivals[ri].bankrupt)return 0;let v=G.rivals[ri].money;for(const p of plots)if(p.owner==='r'+ri){v+=plotPrice(p)*0.8;if(p.bld)v+=BT[p.bld.type].cost*0.5}return v}
+
+/* ================= ЭКОНОМИКА ================= */
+function prodMult(p){const b=BT[p.bld.type];let m=upgMult(p.bld)*distBonus(p,b.cat);if(b.cat===G.path)m*=1.5;
+  if(p.bld.type==='dairy'){m*=p.ring>=3?1.25:1;if(G.mods.drought>0)m*=0.6}
+  if(G.mods.strike>0)m*=0.75;return m}
+function shopCap(p){const b=BT[p.bld.type];let m=b.sell*upgMult(p.bld)*distBonus(p,'shop')*Math.pow(1.6/(p.bld.markup||1.6),1.5);if(b.cat===G.path)m*=1.5;m*=p.ring===1?1.4:p.ring===3?0.7:1;
+  m*=1+G.rep.town/200;if(G.mods.fair>0)m*=1.35;const A=shopAttr(p);m*=A;const rs=plots.filter(q=>(q.owner==='r0'||q.owner==='r1')&&q.bld&&BT[q.bld.type].cat==='shop'&&!G.rivals[+q.owner[1]].frozen).reduce((s2,q)=>s2+(1+0.11*(G.rivals[+q.owner[1]].lvl||0))/A,0);m/=1+0.07*rs;return Math.floor(m)}
+const retail=(k,mk)=>G.price[k]*(mk||1.6)*(G.mods.cartel>0?1.15:1);
+const MARKUPS=[1.2,1.4,1.6,1.8,2.0];
+function avgMarkup(){const sh=myB().filter(p=>BT[p.bld.type].cat==='shop');return sh.length?sh.reduce((a,p)=>a+(p.bld.markup||1.6),0)/sh.length:1.6}
+function landTax(p,cnt){return plotPrice(p)*0.008*(1+Math.max(0,cnt-6)*0.06)*(p.bld?1:2.5)}
+function ltNote(p){return 'Сейчас: '+fmt(landTax(p,mine().length)*taxK())+' ₽/день.'+(mine().length>6?' У вас '+mine().length+' участков, за каждый сверх шести налог +6%.':'')}
+function taxK(){return G.rep.tax>30?0.8:G.rep.tax<-30?1.25:1}
+function myLandTax(){const m=mine();return m.reduce((s2,p)=>s2+landTax(p,m.length),0)*taxK()}
+function spend(n,why){G.money-=n;G.week.exp+=n}
+function earn(n){G.money+=n;G.week.inc+=n;G.stats.earned+=n}
+function buyGood(k,n){n=Math.min(n,capOf(k)-G.inv[k]);if(n<=0){toast('Склад переполнен');return false}const c=Math.round(G.price[k]*n*1.05);if(G.money<c){toast('Не хватает денег');return false}spend(c);G.inv[k]+=n;return true}
+function capOf(k){let c=60;for(const p of myB('warehouse'))c+=150+(upgMult(p.bld,'cap')-1);if(k==='grain')for(const p of myB('elevator'))c+=300+(upgMult(p.bld,'cap')-1);return Math.round(c)}
+let overflowLog={};
+function addInv(k,n,q){n=Math.round(n);if(n<=0)return;G.q=G.q||{};const o=Math.max(0,G.inv[k]);G.q[k]=((G.q[k]||0)*o+(q||0)*n)/(o+n);G.inv[k]+=n;const over=G.inv[k]-capOf(k);if(over>0){const v=sellGood(k,over);overflowLog[k]=(overflowLog[k]||[0,0]);overflowLog[k][0]+=over;overflowLog[k][1]+=v}}
+/* --- поля и техника --- */
+const cropFields=()=>myB().filter(p=>BT[p.bld.type].crop);
+function assignMachines(){const A={};
+  for(const p of cropFields()){const e=p.bld.eq||{},c=p.bld.crop;if(p.bld.dis>0)continue;const tr=e.tractor?MACH[e.tractor].eff:0;
+    if(c.stage===0&&e.seeder&&tr)A[p.idx]={id:e.seeder,red:Math.min(0.85,MACH[e.seeder].red*tr),stage:0,veh:'seeder'};
+    if(c.stage===1&&e.sprayer&&tr)A[p.idx]={id:e.sprayer,red:Math.min(0.85,MACH[e.sprayer].red*tr),stage:1,veh:'sprayer'};
+    if(c.stage===2&&e.combine)A[p.idx]={id:e.combine,red:MACH[e.combine].red,stage:2,veh:'combine'}}
+  G.assign=A;return A}
+function eqValue(b){let v=0;if(b.eq)for(const k in b.eq)if(b.eq[k])v+=MACH[b.eq[k]].cost;return v}
+function upgValue(b){let v=0;const L=b.type==='dairy'?DAIRY_EQ[b.herd||'milk']:BUP[b.type]||[];for(const u of L)if(b.ups&&b.ups[u.id])v+=u.cost;if(b.breed)for(let i=1;i<=b.breed;i++)v+=BREED[i].cost;for(const k in FUP)for(let l=1;l<=upLv(b,k);l++)v+=FUP[k].lv[l].cost;for(const k in QUP)for(let l=1;l<=upLv(b,k);l++)v+=QUP[k].lv[l].cost;return v}
+function upgMult(b,key){let m=1;const L=b.type==='dairy'?DAIRY_EQ[b.herd||'milk']:BUP[b.type]||[];for(const u of L)if(b.ups&&b.ups[u.id]&&u[key||'m'])m+=u[key||'m'];return m}
+function fieldStats(p){const b=p.bld,e=b.eq||{},tr=e.tractor?MACH[e.tractor].eff:0;const red=[0,0,0],src=[[],[],[]];
+  if(e.seeder&&tr){red[0]=Math.min(0.85,MACH[e.seeder].red*tr);src[0].push(e.seeder)}
+  if(e.sprayer&&tr){red[1]=Math.min(0.85,MACH[e.sprayer].red*tr);src[1].push(e.sprayer)}
+  const il=upLv(b,'irr');if(il){red[1]=1-(1-red[1])*(1-FUP.irr.lv[il].g);src[1].push('irr')}
+  if(e.combine){red[2]=MACH[e.combine].red;src[2].push(e.combine)}
+  const cr=CROP[b.type],slow=G.mods.strike>0?1.25:1;const days=cr.dur.map((d,i)=>d*slow*(1-red[i]));
+  const c=b.crop||{};const yl=[];let add=0;const pl=upLv(b,'plow');if(pl){add+=FUP.plow.lv[pl].y;yl.push(['Вспашка',FUP.plow.lv[pl].y,pl])}if(il){add+=FUP.irr.lv[il].y;yl.push(['Орошение',FUP.irr.lv[il].y,il])}
+  if(c.fert||b.fert){add+=0.25;yl.push(['Удобрения',0.25])}if(c.herb||(b.herb&&e.sprayer&&tr)){add+=0.15;yl.push(['Гербициды',0.15])}
+  let mult=(1+add)*(BT[b.type].cat===G.path?1.5:1)*(p.ring===4?1.25:1)*distBonus(p,'farm');if(distBonus(p,'farm')>1)yl.push(['Район «'+DIST[p.dist].n+'»',DIST[p.dist].b]);if(BT[b.type].cat===G.path)yl.push(['Ваш профиль',0.5]);if(p.ring===4)yl.push(['Поля за городом',0.25]);
+  return{red,src,days,base:cr.dur,yl,mult,tr,needTr:(e.seeder||e.sprayer)&&!tr,combine:!!e.combine}}
+function cropRate(p){const st=fieldStats(p),c=p.bld.crop;return 1/st.days[c.stage]}
+function cropYield(p,final){const b=p.bld,c=b.crop,cr=CROP[b.type];let m=(BT[b.type].cat===G.path?1.5:1)*(p.ring===4?1.25:1)*distBonus(p,'farm');const il=upLv(b,'irr');
+  let bonus=1+(upLv(b,'plow')?FUP.plow.lv[upLv(b,'plow')].y:0)+(il?FUP.irr.lv[il].y:0)+(c.fert?0.25:0)+(c.herb?0.15:0);if(c.dry&&!il)bonus*=0.7;
+  const loss=final!==undefined?(final?1:0.85):1;return Math.round(cr.base*m*bonus*loss)}
+function cropTick(dd){let changed=false;
+  for(const p of cropFields()){const b=p.bld,c=b.crop;if(b.dis>0)continue;
+    if(c.stage===1&&G.mods.drought>0&&!upLv(b,'irr'))c.dry=true;
+    c.prog+=dd*cropRate(p);
+    while(c.prog>=1){c.prog-=1;changed=true;
+      if(c.stage===2){const y=cropYield(p,!!b.eq&&!!b.eq.combine);const g=CROP[b.type].g;addInv(g,y,upLv(b,'seed'));G.harv[g]=(G.harv[g]||0)+y;c.stage=0;c.fert=false;c.herb=false;c.dry=false;c.cycles=(c.cycles||0)+1}
+      else{c.stage++;if(c.stage===1){if(b.fert&&G.money>=30){spend(30);c.fert=true}const e=b.eq||{};if(b.herb&&G.money>=20&&e.sprayer&&e.tractor){spend(20);c.herb=true}}}
+      c.prog=Math.min(c.prog,0.99)}}
+  if(changed){assignMachines();if(typeof G.sel==='number'&&plots[G.sel]&&plots[G.sel].bld&&plots[G.sel].bld.crop)renderPanel()}}
+function cropDay(){const h=G.harv;G.harv={};assignMachines();return h}
+function addInvF(p,k,x,q){const a=p.bld.acc=p.bld.acc||{};const t=(a[k]||0)+x;const n=Math.floor(t+1e-9);a[k]=t-n;addInv(k,n,q==null?srcQ(p):q)}
+function takeInvF(p,k,x){const a=p.bld.acc=p.bld.acc||{};const key='-'+k;const t=(a[key]||0)+x;const n=Math.min(G.inv[k],Math.floor(t+1e-9));a[key]=t-n;G.inv[k]-=n}
+function buyEq(p,id){const m=MACH[id],e=p.bld.eq=p.bld.eq||{};const old=e[m.k];const refund=old?Math.round(MACH[old].cost*0.5):0;if(G.money+refund<m.cost){toast('Не хватает денег');return}
+  if(old)earn(refund);spend(m.cost);e[m.k]=id;assignMachines();log(m.n+(old?' вместо «'+MACH[old].n+'»':'')+' для поля.');renderAll()}
+function sellEq(p,k){const e=p.bld.eq;if(!e||!e[k])return;earn(Math.round(MACH[e[k]].cost*0.5));e[k]=null;assignMachines();renderAll()}
+function sellGood(k,n){n=Math.min(n,G.inv[k]);if(n<=0)return 0;const v=Math.round(G.price[k]*qMul(G.q&&G.q[k])*n);G.inv[k]-=n;earn(v);G.price[k]=Math.max(GOODS[k].base*0.55,G.price[k]*(1-Math.min(0.25,0.0006*n*Math.min(1,GOODS[k].base/15))));return v}
+
+function endDay(){
+  const before=G.money;const lines=[];
+  // стройка
+  for(const p of mine())if(p.bld&&!p.bld.built){p.bld.built=true;redrawPlot(p);lines.push(BT[p.bld.type].n+' достроено')}
+  // поля
+  const hv=cropDay();const hk=Object.keys(hv);if(hk.length)lines.push('урожай: '+hk.map(k=>hv[k]+' '+GOODS[k].n.toLowerCase()).join(', '));
+  // производство и переработка (по цепочке)
+  const ORDER=['dairy','coop','pigsty','sheepfold','slaughter','mill','vegbase','creamery','bakery','tannery','carpentry','smithy'];
+  for(const p of myB().filter(p=>ORDER.includes(p.bld.type)).sort((x,y)=>ORDER.indexOf(x.bld.type)-ORDER.indexOf(y.bld.type))){const b=BT[p.bld.type];if(p.bld.dis>0)continue;
+    if(p.bld.type==='dairy'){const bd=p.bld,m=prodMult(p)*(1+BREED[bd.breed||0].m);
+      if((bd.herd||'milk')==='milk')addInvF(p,'milk',6*m);
+      else{const feed=Math.round(4*m*(bd.ups&&bd.ups.mix?0.5:1));if(G.inv.grain<feed&&G.autoBuy){const lack=feed-G.inv.grain,c=Math.round(G.price.grain*lack*1.05);if(G.money-c>=150){spend(c);G.inv.grain+=lack}}
+        const can=Math.min(1,G.inv.grain/Math.max(1,feed));G.inv.grain-=Math.floor(feed*can);addInvF(p,'cattle',1.2*m*(0.4+0.6*can))}}
+    else if(b.prod){let can=1;const m=prodMult(p);if(b.feed)for(const k in b.feed){const feed=Math.round(b.feed[k]*m*(p.bld.ups&&p.bld.ups.mix?0.5:1));if(G.inv[k]<feed&&G.autoBuy){const lack=feed-G.inv[k],c=Math.round(G.price[k]*lack*1.05);if(G.money-c>=150){spend(c);G.inv[k]+=lack}}
+        const cn=Math.min(1,G.inv[k]/Math.max(1,feed));G.inv[k]-=Math.floor(feed*cn);can=Math.min(can,0.4+0.6*cn)}
+      for(const k in b.prod)addInvF(p,k,b.prod[k]*m*can)}
+    if(b.multi){const m=prodMult(p),L=upLv(p.bld,'qual');let left=1;for(const r of recipes(p)){if(left<=0.001)break;
+        if(r.conv&&G.autoBuy){const k=b.conv.i,need=b.conv.in*m*left;if(G.inv[k]<need){const lack=Math.ceil(need-G.inv[k]);const c=Math.round(G.price[k]*lack*1.05);if(G.money-c>=150){spend(c);G.inv[k]+=lack}}}
+        let can=left,iq=0,nq=0;for(const k in r.ins){can=Math.min(can,G.inv[k]/(r.ins[k]*m));iq+=(G.q&&G.q[k])||0;nq++}iq/=nq;if(can<=0)continue;left-=can;for(const k in r.ins)takeInvF(p,k,r.ins[k]*m*can);for(const o in r.o)addInvF(p,o,r.o[o]*m*can,Math.min(4,iq*0.5+L*0.75))}}
+    if(b.conv&&!b.multi){const m=prodMult(p);const need=b.conv.in*m,out=b.conv.out*m;
+      if(G.inv[b.conv.i]<need&&G.autoBuy){const lack=Math.ceil(need-G.inv[b.conv.i]);const c=Math.round(G.price[b.conv.i]*lack*1.05);if(G.money-c>=150){spend(c);G.inv[b.conv.i]+=lack}}
+      const can=Math.min(1,G.inv[b.conv.i]/need);const iq=(G.q&&G.q[b.conv.i])||0;takeInvF(p,b.conv.i,need*can);addInvF(p,b.conv.o,out*can,Math.min(4,iq*0.5+upLv(p.bld,'qual')*0.75))}}
+  // продажи в лавках
+  let sold=0,rev=0;
+  for(const p of myB()){if(BT[p.bld.type].cat!=='shop'||p.bld.dis>0)continue;let cap=shopCap(p);
+    const order=RETAIL.slice().sort((a,b)=>G.price[b]-G.price[a]);
+    for(const k of order){while(cap>0&&G.inv[k]>0){const n=Math.min(cap,G.inv[k]);G.inv[k]-=n;cap-=n;sold+=n;const v=retail(k,p.bld.markup)*qMul(G.q&&G.q[k])*n;rev+=v}}
+    if(cap>0&&G.autoBuy){for(const k of ['milk','veg','bread']){const n=Math.ceil(cap/3);const c=G.price[k]*1.0*n;if(G.money-c>=150){G.money-=c;G.week.exp+=c;rev+=retail(k,p.bld.markup)*n;sold+=n;cap-=n}}}}
+  if(rev>0){earn(Math.round(rev));lines.push('лавки продали '+sold+' тов.')}
+  // содержание
+  let up=0;for(const p of mine())if(p.bld&&p.bld.built){up+=BT[p.bld.type].up;for(const k in QUP)up+=QUP[k].up[upLv(p.bld,k)]}for(const p of mine())if(p.bld)up+=eqValue(p.bld)*0.006;spend(Math.round(up));const lt=Math.round(myLandTax());if(lt>0){spend(lt);lines.push('налог на землю −'+fmt(lt))}
+  const ok=Object.keys(overflowLog);if(ok.length)lines.push('не влезло на склад и ушло оптом: '+ok.map(k=>overflowLog[k][0]+' '+GOODS[k].n.toLowerCase()+' (+'+fmt(overflowLog[k][1])+')').join(', '));overflowLog={};
+  // оптовая продажа излишков
+  if(G.autoSell){const keep=myB().some(p=>BT[p.bld.type].cat==='shop')?G.keep:0;const inputs=new Set(myB().filter(p=>BT[p.bld.type].conv).map(p=>BT[p.bld.type].conv.i));for(const p of myB())if(BT[p.bld.type].multi)for(const r of BT[p.bld.type].multi)if(!r.req||(p.bld.ups&&p.bld.ups[r.req]))for(const k in r.ins)inputs.add(k);let w=0;for(const k of SELLABLE){if(inputs.has(k))continue;if(G.inv[k]>keep)w+=sellGood(k,G.inv[k]-keep)}if(w)lines.push('опт +'+fmt(w))}
+  // цены
+  for(const k in G.price){const b=GOODS[k].base;G.price[k]+= (b-G.price[k])*0.15;G.price[k]*=1+R(-0.06,0.06);G.price[k]=clamp(G.price[k],b*0.55,b*1.7)}
+  if(G.mods.drought>0){G.price.grain*=1.05;G.price.veg*=1.05}
+  for(const k in G.mods)if(G.mods[k]>0)G.mods[k]--;
+  for(const p of plots)if(p.bld&&p.bld.dis>0){p.bld.dis--;if(!p.bld.dis&&p.owner==='player')log(BT[p.bld.type].n+' снова работает.')}
+  // мир
+  G.heat=Math.max(0,G.heat-(G.rep.police>30?4:2));
+  if(G.gang.alive)G.gang.str=Math.min(100,G.gang.str+0.8);
+  if(G.protect>0){G.protect--;if(!G.protect)log('Срок «крыши» истёк.')}
+  for(const k in G.rep)G.rep[k]=clamp(G.rep[k],-100,100);
+  rivalsDay();
+  G.day++;
+  tendersDay();
+  const d=G.money-before;
+  log('День '+(G.day-1)+': '+(d>=0?'+':'')+fmt(d)+' монет'+(lines.length?' ('+lines.join(', ')+')':''));
+  // события
+  if(G.audit&&G.day>=G.audit.day){const a=G.audit;G.audit=null;queue(auditEvent(a))}
+  if(G.gang.alive&&!G.protect&&G.offended&&Math.random()<G.gang.str/100*0.14*(G.rep.police>30?0.6:1))rob('Бандиты наведались к вам ночью: вы отказались им платить.');
+  for(const r of G.rivals)if(r.anger>0&&Math.random()<r.anger*0.012){r.anger=Math.max(0,r.anger-2);queue(revengeEvent(r))}
+  if((G.day-1)%14===0&&G.day>1){const prof=G.week.inc-G.week.exp;G.week={inc:0,exp:0};if(prof>0)queue(taxEvent(prof))}
+  if((G.day-1)%14===7&&G.gang.alive&&!G.protect&&G.gang.str>15)queue(racketEvent());
+  if(G.day-(G.lastEv||0)>=5&&Math.random()<0.18){const ev=EVENTS.filter(e=>!e.cond||e.cond());if(ev.length){G.lastEv=G.day;queue(buildEvent(pick(ev)))}}
+  if(G.money<0){G.debtDays++;if(G.debtDays>=10)return gameOver(false,'Банкротство','Вы десять дней подряд жили в долг. Кредиторы забрали всё имущество.');toast('Вы в долгу! Через '+(10-G.debtDays)+' дн. банкротство.')}else G.debtDays=0;
+  checkEnd();renderAll();saveGame();
+}
+function rivalsDay(){const pw=clamp(avgMarkup()/1.6,0.55,1.15);const myShops=myB().filter(p=>BT[p.bld.type].cat==='shop').length;const msh=myB().filter(p=>BT[p.bld.type].cat==='shop');const myA=msh.length?msh.reduce((x,p)=>x+shopAttr(p),0)/msh.length:1;
+  G.rivals.forEach((r,ri)=>{if(r.bankrupt)return;const own=plots.filter(p=>p.owner==='r'+ri);
+    r.money-=own.reduce((s2,p)=>s2+(p.bld?BT[p.bld.type].up:0)+landTax(p,own.length),0);
+    if(r.frozen>0)r.frozen--;r.lvl=r.lvl||0;if(r.lvl<4&&r.money>1500+r.lvl*1500&&own.some(p=>p.bld&&BT[p.bld.type].cat==='shop')&&Math.random()<0.04){const c=600*(r.lvl+1);r.money-=c;r.lvl++;log(r.n+' нанял персонал получше и обновил лавки.')}
+    else r.money+=own.reduce((s2,p)=>s2+(p.bld?BT[p.bld.type].cost*0.07*(BT[p.bld.type].cat==='shop'&&myShops?pw*clamp((1+0.11*(r.lvl||0))/myA,0.6,1.4):1):0),0)+30;
+    if(r.money<-300){r.bankrupt=true;for(const p of own){p.owner='none';if(p.bld){p.bld=newBld(p.bld.type,true);p.bld.forSale=true}redrawPlot(p)}
+      log(r.n+' разорился! Его участки с постройками выставлены на продажу.');toast(r.n+' обанкротился. Его имущество продаётся.');return}
+    if(G.day%6===ri*3){const emp=plots.filter(p=>p.owner==='none'&&p.kind==='empty'&&!isLocked(p)&&!p.bld);if(emp.length){const p=pick(emp);const t=p.ring===4?pick(['field','field','garden','dairy']):pick(r.like);const c=plotPrice(p)+BT[t].cost;
+      if(r.money>c){r.money-=c;p.owner='r'+ri;p.bld={type:t,built:true,dis:0,up:{}};redrawPlot(p);log(r.n+' купил участок и открыл: '+BT[t].n.toLowerCase()+'.')}}}})}
+function salePrice(p){return plotPrice(p)+(p.bld?Math.round(BT[p.bld.type].cost*0.6):0)}
+/* ---- аукцион ---- */
+function bidStep(c){return Math.max(50,Math.round(c*0.08/10)*10)}
+function startAuction(p){const price=salePrice(p);if(G.money<price){toast('Не хватает денег');return}
+  const bidders=G.rivals.map((r,ri)=>({ri,r,max:r.bankrupt||r.frozen?0:Math.min(r.money*0.55,price*R(1.05,1.6)*(p.bld?1.2:1)*(p.ring<=2?1.15:1))})).filter(b=>b.max>=price+bidStep(price));
+  if(!bidders.length){winPlot(p,price,'Торгов не было, участок ваш за '+fmt(price)+' ₽.');return}
+  const A={p,cur:price,lead:'player',bidders,hist:['Вы: '+fmt(price)]};rivalsBid(A)}
+function rivalsBid(A){const order=A.bidders.slice().sort(()=>Math.random()-0.5);for(const b of order){const nx=A.cur+bidStep(A.cur);if(b.max>=nx){A.cur=nx;A.lead=b.ri;A.hist.unshift(b.r.n+': '+fmt(nx));break}}
+  if(A.lead==='player'){closeAuction();winPlot(A.p,A.cur,'Соперники сдались. Участок ваш за '+fmt(A.cur)+' ₽.');return}renderAuction(A)}
+function renderAuction(A){modalOpen=true;const c=$('#mcard'),nx=A.cur+bidStep(A.cur),r=G.rivals[A.lead];
+  c.innerHTML='<h2>Торги за участок</h2><p>'+(A.p.bld?BT[A.p.bld.type].n+' с участком':'Участок')+' ('+RINGN[A.p.ring]+'). Лидирует <b style="color:'+r.c+'">'+esc(r.n)+'</b> со ставкой <b>'+fmt(A.cur)+' ₽</b>.</p><p class="mini">'+A.hist.slice(0,5).map(esc).join('<br>')+'</p><div class="choices"><button class="btn pri" id="aup"'+(G.money<nx?' disabled':'')+'>Поднять до '+fmt(nx)+' ₽</button><button class="btn" id="afold">Отказаться</button></div>';
+  $('#modal').classList.remove('hide');
+  $('#aup').onclick=()=>{A.cur=nx;A.lead='player';A.hist.unshift('Вы: '+fmt(nx));rivalsBid(A)};
+  $('#afold').onclick=()=>{closeAuction();const rv=G.rivals[A.lead],p=A.p;rv.money-=A.cur;p.owner='r'+A.lead;if(!p.bld){const t=p.ring===4?'field':pick(rv.like);p.bld={type:t,built:false,dis:0,up:{}};p.bld.built=true}else{p.bld.forSale=false}redrawPlot(p);log(rv.n+' выиграл торги за '+fmt(A.cur)+' ₽.');renderAll()}}
+function closeAuction(){$('#modal').classList.add('hide');modalOpen=false;if(mq.length)nextModal()}
+function winPlot(p,price,msg){spend(price);p.owner='player';if(p.bld){p.bld.forSale=false}redrawPlot(p);log(msg);toast(msg);renderAll()}
+/* ---- выкуп и захват ---- */
+function plotValue(p){return Math.round(plotPrice(p)+(p.bld?BT[p.bld.type].cost*2.2:0))}
+function isKey(p){const ri=+p.owner[1];const own=plots.filter(q=>q.owner==='r'+ri&&q.bld);if(!own.length||!p.bld)return false;const best=own.reduce((a,q)=>BT[q.bld.type].cost>BT[a.bld.type].cost?q:a);return best===p}
+function buyChance(p,k){const r=G.rivals[+p.owner[1]];let ch=(k-1)*0.6-0.15+(r.money<800?0.25:0)+(r.frozen?0.15:0)+(p.pressure?0.25:0)-(r.money>3000?0.25:0)-r.anger*0.03-(p.guard||0)*0.08;
+  if(isKey(p)&&!(p.pressure&&r.money<800))ch=Math.min(ch,0.03);return clamp(ch,0.02,0.9)}
+function offerBuy(p,k){const ri=+p.owner[1],r=G.rivals[ri];const price=Math.round(plotValue(p)*k);if(G.money<price){toast('Не хватает денег');return}
+  if((p.noDeal||0)>G.day){toast(r.n+' пока не хочет об этом говорить');return}
+  if(Math.random()<buyChance(p,k)){spend(price);r.money+=price;p.owner='player';p.pressure=false;p.dossier=null;if(p.bld){const t=p.bld.type;p.bld=newBld(t,true)}redrawPlot(p);const m=r.n+' согласился продать участок за '+fmt(price)+' ₽.';log(m);toast(m)}
+  else{p.noDeal=G.day+6;r.anger+=0.7;const m=r.n+' отказался продавать. Можно попробовать снова через 6 дней.';log(m);toast(m)}renderAll()}
+function pressure(p){const ri=+p.owner[1],r=G.rivals[ri];if(!G.gang.alive){toast('Банды больше нет');return}if(G.money<500){toast('Не хватает денег');return}
+  spend(500);p.pressure=true;p.noDeal=0;G.heat+=10;G.rep.bandit+=5;r.anger+=1.5;const m='Парни Седого «поговорили» с '+r.n+'. Он стал сговорчивее, но злится.';log(m);toast(m);renderAll()}
+const raidChance=p=>clamp(0.15+G.rep.police/400+G.rep.tax/400-(p.guard||0)*0.05,0.05,0.4);
+function dossier(p){const ri=+p.owner[1],r=G.rivals[ri];if(G.money<400){toast('Не хватает денег');return}if((G.cool.raid||0)>G.day){toast('Следующее дело можно начать на '+G.cool.raid+'-й день');return}
+  spend(400);p.dossier={ready:G.day+4};G.heat+=5;const m='Частный сыщик начал собирать компромат на '+r.n+'. Будет готов через 4 дня.';log(m);toast(m);renderAll()}
+function raid(p){const ri=+p.owner[1],r=G.rivals[ri];const cost=700;if(!p.dossier||p.dossier.ready>G.day){toast('Сначала соберите компромат');return}if(G.money<cost){toast('Не хватает денег');return}
+  spend(cost);G.cool.raid=G.day+15;p.dossier=null;const ch=raidChance(p);
+  if(Math.random()<ch){p.owner='player';if(p.bld)p.bld=newBld(p.bld.type,true);redrawPlot(p);G.heat+=20;r.anger+=4;const m='Суд по подставным бумагам переписал участок '+r.n+' на вас.';log(m);toast(m)}
+  else{const comp=600;spend(comp);r.money+=comp;G.heat+=22;r.anger+=3;G.rep.police-=8;const m='Суд не поверил компромату. '+r.n+' подал встречный иск: компенсация '+comp+' ₽, подозрение растёт.';log(m);toast(m)}checkEnd();renderAll()}
+/* ---- тендеры ---- */
+const TENDER_G=['grain','flour','bread','eggs','pies','milk','meat','cheese','veg','vegp','clothes','lgoods','leather','furniture','tools'];
+const CLIENTS=['Мэрия Ольховска','Военная часть','Больница','Соседний город Ключи','Школьная столовая','Железная дорога'];
+function newTender(){const k=pick(TENDER_G);const val=R(1500,3500)*(1+G.day/120);const qty=Math.max(10,Math.round(val/GOODS[k].base/10)*10);
+  return{id:Math.random().toString(36).slice(2,7),k,qty,client:pick(CLIENTS),due:G.day+RI(10,16),closes:G.day+5,state:'open',bid:0}}
+function tendersDay(){G.tenders=G.tenders||[];
+  for(const t of G.tenders){if(t.state==='open'&&G.day>=t.closes){if(t.bid){const ch=clamp([0,0.85,0.55,0.25][t.bid]+G.rep.town/200+(t.bribe?0.35:0),0.05,0.97);
+        if(Math.random()<ch){t.state='won';const m='Вы выиграли тендер: '+t.client+', '+t.qty+' '+GOODS[t.k].n.toLowerCase()+' до '+t.due+'-го дня.';log(m);toast(m)}else{t.state='lost';const r=pick(G.rivals.filter(x=>!x.bankrupt))||G.rivals[0];r.money+=t.qty*GOODS[t.k].base*0.6;log('Тендер «'+t.client+'» выиграл '+r.n+'.')}}
+      else{t.state='gone';const r=pick(G.rivals.filter(x=>!x.bankrupt))||G.rivals[0];r.money+=t.qty*GOODS[t.k].base*0.6}}
+    if(t.state==='won'&&G.day>t.due){t.state='failed';const pen=Math.round(t.qty*t.price*0.25);spend(pen);G.rep.town-=10;const m='Вы сорвали заказ «'+t.client+'»: штраф '+fmt(pen)+' ₽, горожане −10.';log(m);toast(m)}}
+  G.tenders=G.tenders.filter(t=>t.state==='open'||t.state==='won'||(t.state!=='open'&&G.day-t.closes<3));
+  if(G.day%8===3){const t=newTender();G.tenders.push(t);log('Новый тендер: '+t.client+' закупает '+t.qty+' '+GOODS[t.k].n.toLowerCase()+'. Заявки до '+t.closes+'-го дня.');toast('Новый тендер: '+t.client+' ('+GOODS[t.k].n.toLowerCase()+')')}}
+function tendersHTML(){const T=(G.tenders||[]).filter(t=>t.state==='open'||t.state==='won');let h='<div class="sec">Тендеры</div>';
+  if(!T.length)return h+'<p class="mini">Сейчас тендеров нет. Новые появляются примерно раз в 8 дней.</p>';
+  for(const t of T){const g=GOODS[t.k];h+='<div class="slot" style="--tc:'+(t.state==='won'?'#6dbb4a':'#f2b632')+';display:block"><b>'+esc(t.client)+'</b>: '+t.qty+' '+g.n.toLowerCase()+' <span class="mini">до '+t.due+'-го дня</span>';
+    if(t.state==='open'){if(t.bid)h+='<div class="mini">Заявка подана по '+t.price.toFixed(1)+' ₽ за шт.'+(t.bribe?' Комиссия «подмазана».':'')+' Итоги на '+t.closes+'-й день.</div>'+(t.bribe?'':'<button class="btn" style="margin-top:4px;min-height:32px;padding:4px 8px" data-tbribe="'+t.id+'">Подмазать комиссию · 300 ₽<small>шанс +35%, подозрение +6</small></button>');
+      else h+='<div class="mini">Подайте заявку: чем ниже цена, тем выше шанс. Итоги на '+t.closes+'-й день.</div><div style="display:flex;gap:5px;margin-top:4px">'+[[1,1.3,'85%'],[2,1.7,'55%'],[3,2.1,'25%']].map(([b,m,c])=>'<button class="btn" style="flex:1;min-height:34px;padding:4px 6px" data-tbid="'+t.id+':'+b+':'+m+'">'+(g.base*m).toFixed(1)+' ₽<small>шанс ~'+c+'</small></button>').join('')+'</div>'}
+    else{const have=Math.min(G.inv[t.k],t.qty);h+='<div class="mini">Контракт ваш: '+t.price.toFixed(1)+' ₽ за шт., всего '+fmt(t.qty*t.price)+' ₽. На складе '+G.inv[t.k]+' из '+t.qty+'.</div><button class="btn pri" style="margin-top:4px;min-height:34px" data-tdel="'+t.id+'"'+(G.inv[t.k]<t.qty?' disabled':'')+'>Сдать заказ</button>'}
+    h+='</div>'}
+  return h}
+function bindTenders(el){el.querySelectorAll('[data-tbid]').forEach(b=>b.onclick=()=>{const[id,lv,m]=b.dataset.tbid.split(':');const t=G.tenders.find(x=>x.id===id);t.bid=+lv;t.price=GOODS[t.k].base*+m;log('Заявка на тендер «'+t.client+'» подана.');renderPanel()});
+  el.querySelectorAll('[data-tbribe]').forEach(b=>b.onclick=()=>{const t=G.tenders.find(x=>x.id===b.dataset.tbribe);if(G.money<300)return;spend(300);t.bribe=true;G.heat+=6;renderAll()});
+  el.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{const t=G.tenders.find(x=>x.id===b.dataset.tdel);if(G.inv[t.k]<t.qty)return;G.inv[t.k]-=t.qty;const v=Math.round(t.qty*t.price);earn(v);t.state='done';G.rep.town+=5;const m='Заказ «'+t.client+'» сдан: +'+fmt(v)+' ₽.';log(m);toast(m);renderAll()})}
+function checkEnd(){if(G.over)return;
+  if(G.heat>=100){if(!G.bail&&G.money>=2500){G.bail=true;queue({title:'Вас арестовали!',text:'Полиция собрала достаточно улик. Адвокат говорит, что дело можно замять залогом в 2 500 монет. Второго шанса не будет.',ch:[
+      {t:'Внести залог (2 500)',f:()=>{spend(2500);G.heat=55;G.rep.police-=15;return 'Вы на свободе, но полиция теперь следит за каждым шагом.'}},
+      {t:'Отказаться',f:()=>{gameOver(false,'Арест','Вы отказались платить и отправились за решётку. Ваше дело перешло конкурентам.');return ''}}]})}
+    else gameOver(false,'Арест','Подозрение достигло предела. Полиция пришла с ордером, и денег на залог уже не нашлось.');return}
+  const nw=netWorth();const goal=GOALS[G.goalIdx]||GOALS[GOALS.length-1]*Math.pow(2,G.goalIdx-GOALS.length+1);if(nw>=goal){let title='Хитрый делец',txt='Вы обошли всех: где-то договорились, где-то промолчали.';
+    if(!G.gang.alive){title='Гроза бандитов';txt='Банда разгромлена, а город считает вас своим защитником.'}
+    else if(G.rep.bandit>=50&&G.rep.police<10){title='Теневой хозяин города';txt='Официально вы просто предприниматель. Неофициально ни одна сделка в городе не проходит без вас.'}
+    else if(G.rep.tax>=25&&G.heat<20){title='Честный магнат';txt='Вы разбогатели, не нарушив закон.'}
+    G.goalIdx++;const next=GOALS[G.goalIdx]||goal*2;G.title=title;queue({title:'Состояние '+fmt(goal)+' ₽! '+title,text:txt+' Игра продолжается. Следующая цель: '+fmt(next)+' ₽.',ch:[{t:'Играть дальше',f:()=>''}]})}}
+
+/* ================= ГРАБЁЖ ================= */
+function rob(why){
+  if(G.protect>0){log('Бандиты хотели напасть, но «крыша» уберегла.');return}
+  if(hasGuard()&&Math.random()<0.5){log('Сторожка отбила ночной налёт!');toast('Сторожка отбила налёт');return}
+  const r=Math.random();let txt=why+' ';
+  const bl=mine().filter(p=>p.bld&&p.bld.built&&!p.bld.dis);
+  if(r<0.4&&bl.length){const p=pick(bl);p.bld.dis=3;fireAt(p);txt+='Подожгли «'+BT[p.bld.type].n+'»: три дня ремонта.'}
+  else if(r<0.75){let tot=0;for(const k in G.inv){const n=Math.floor(G.inv[k]*0.4);G.inv[k]-=n;tot+=n*G.price[k]}G.stats.robbed+=tot;txt+='Обчистили склад на '+fmt(tot)+' монет.'}
+  else{const n=Math.min(1000,Math.max(0,Math.round(G.money*0.15)));G.money-=n;G.stats.robbed+=n;txt+='Унесли '+fmt(n)+' монет из кассы.'}
+  log(txt);toast(txt);
+}
+
+/* ================= СОБЫТИЯ ================= */
+const mq=[];let modalOpen=false;
+function queue(e){mq.push(e);if(!modalOpen)nextModal()}
+function nextModal(){const e=mq.shift();if(!e){modalOpen=false;$('#modal').classList.add('hide');return}
+  modalOpen=true;const c=$('#mcard');
+  c.innerHTML='<h2>'+esc(e.title)+'</h2><p>'+esc(e.text)+'</p><div class="choices">'+e.ch.map((x,i)=>{const dis=x.need&&G.money<x.need;return '<button class="btn'+(i===0?' pri':'')+'" data-i="'+i+'"'+(dis?' disabled':'')+'>'+esc(x.t)+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</button>'}).join('')+'</div>';
+  $('#modal').classList.remove('hide');
+  c.querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=e.ch[+b.dataset.i];const res=x.f();if(G.over)return;
+    if(res){log(res);toast(res)}
+    renderAll();nextModal()});
+  const f=c.querySelector('button:not([disabled])');f&&f.focus();
+}
+const chance=p=>Math.random()<p;
+function taxEvent(prof){const rate=Math.max(0.08,0.2-G.taxBonus);if(G.taxWeeks>0){G.taxWeeks--;if(!G.taxWeeks)G.taxBonus=0}
+  const tax=Math.round(prof*rate);const risk=k=>clamp(k*(1-G.rep.tax/150),0.03,0.95);
+  return{title:'Налоговая декларация',text:'Прибыль за две недели: '+fmt(prof)+' монет. Налог '+Math.round(rate*100)+'%: '+fmt(tax)+' монет. Что напишем в декларации?',ch:[
+    {t:'Заплатить честно ('+fmt(tax)+')',s:'Налоговая +4',f:()=>{spend(tax);G.stats.taxPaid+=tax;G.rep.tax+=4;return 'Налог уплачен. Инспектор доволен.'}},
+    {t:'Занизить прибыль вдвое ('+fmt(tax/2)+')',s:'Риск проверки '+Math.round(risk(0.35)*100)+'%',f:()=>{spend(Math.round(tax/2));G.stats.taxPaid+=tax/2;if(chance(risk(0.35)))G.audit={day:G.day+RI(2,4),hidden:Math.round(tax/2)};return 'Декларация подана. Посмотрим, заметят ли.'}},
+    {t:'Показать убыток (0)',s:'Риск проверки '+Math.round(risk(0.7)*100)+'%',f:()=>{if(chance(risk(0.7)))G.audit={day:G.day+RI(2,4),hidden:tax};G.heat+=3;return 'Вы показали убыток. Бухгалтер нервно курит.'}},
+    {t:'«Договориться» с инспектором ('+fmt(tax*0.4+100)+')',s:'Подозрение растёт, риск разоблачения',need:tax*0.4+100,f:()=>{spend(Math.round(tax*0.4+100));G.heat+=6;if(chance(clamp(0.25-G.rep.tax/400,0.05,0.5))){G.heat+=25;spend(400);G.rep.tax-=15;return 'Инспектор оказался подставным! Штраф 400 и большой интерес полиции.'}G.rep.tax+=6;return 'Конверт ушёл, вопросов нет.'}}]}}
+function auditEvent(a){const fine=a.hidden*3;return{title:'Налоговая проверка!',text:'Проверяющие нашли скрытую прибыль. Штраф: '+fmt(fine)+' монет.',ch:[
+  {t:'Заплатить штраф ('+fmt(fine)+')',f:()=>{spend(fine);G.rep.tax-=10;G.heat+=8;return 'Штраф уплачен. Налоговая будет внимательнее.'}},
+  {t:'Подкупить проверяющего ('+fmt(fine*0.5)+')',s:'Шанс '+(G.rep.tax>0?50:25)+'%',need:fine*0.5,f:()=>{spend(Math.round(fine*0.5));if(chance(G.rep.tax>0?0.5:0.25)){G.heat+=8;return 'Проверяющий «ничего не нашёл».'}spend(fine);G.heat+=30;G.rep.tax-=20;return 'Проверяющий сдал вас полиции. Штраф и взятка пропали, подозрение резко выросло.'}}]}}
+function racketEvent(){const amt=Math.round(120+G.money*0.05);return{title:'Гости из банды',text:'Двое крепких парней заходят без стука: «Хорошее у тебя дело. Будет жаль, если сгорит. '+fmt(amt)+' монет, и спи спокойно».',ch:[
+  {t:'Заплатить ('+fmt(amt)+')',s:'Бандиты +6',need:amt,f:()=>{spend(amt);G.rep.bandit+=6;G.offended=false;return 'Парни ушли довольные. На этой неделе вас не тронут.'}},
+  {t:'Отказаться',s:'Бандиты −15, риск налётов',f:()=>{G.rep.bandit-=15;G.offended=true;return '«Ну смотри», — бросили они на прощание.'}},
+  {t:'Сдать их полиции',s:'Полиция +12, банда слабеет, риск мести',f:()=>{G.rep.police+=12;G.rep.bandit-=30;G.gang.str-=12;G.offended=true;if(chance(0.4)){setTimeout(()=>rob('Банда отомстила за донос.'),50)}return 'Полиция взяла вымогателей. Банда этого не забудет.'}},
+  {t:'Нанять их в охрану (600 за 4 недели)',s:'Бандиты +15, полиция −6, подозрение +6',need:600,f:()=>{spend(600);G.protect=28;G.rep.bandit+=15;G.rep.police-=6;G.heat+=6;G.offended=false;return 'Теперь у вас «крыша». Никто не тронет ваши лавки.'}}]}}
+function revengeEvent(r){if(chance(0.5))return{title:r.n+' мстит',text:r.n+' знает, кто ему навредил, и донёс на вас в налоговую.',ch:[{t:'Ждать проверки',f:()=>{G.audit={day:G.day+2,hidden:Math.round(150+G.money*0.05)};return 'Налоговая назначила проверку через два дня.'}}]};
+  return{title:r.n+' мстит',text:r.n+' нанял громил, чтобы проучить вас.',ch:[{t:'Держаться',f:()=>{rob('Громилы конкурента.');return ''}}]}}
+const EVENTS=[
+  {title:'Засуха',text:'Третью неделю нет дождя. Урожай под угрозой.',ch:[
+    {t:'Нанять водовозов (300)',need:300,f:()=>{spend(300);return 'Поля политы. Засуха вас не задела, а цены на зерно растут.'}},
+    {t:'Положиться на удачу',f:()=>{G.mods.drought=4;return 'Четыре дня засухи: поля без орошения потеряют 30% урожая, коровники дают меньше молока.'}}]},
+  {title:'Ярмарка',text:'В город съезжаются гости со всей округи.',ch:[{t:'Отлично!',f:()=>{G.mods.fair=3;return 'Три дня лавки продают больше.'}}]},
+  {title:'Участковый просит помощи',text:'Участковый Сомов шепчет: «Говорят, ты знаешь, где бандиты прячут товар. Расскажешь?»',cond:()=>G.gang.alive,ch:[
+    {t:'Рассказать правду',s:'Полиция +10, бандиты −15',f:()=>{G.rep.police+=10;G.rep.bandit-=15;G.gang.str-=10;return 'Полиция накрыла тайник. Банда ослабла.'}},
+    {t:'Промолчать',f:()=>'Сомов уходит ни с чем.'},
+    {t:'Направить полицию по ложному следу',s:'Бандиты +12, риск разоблачения',f:()=>{G.rep.bandit+=12;if(chance(0.3)){G.rep.police-=15;G.heat+=15;return 'Ложь вскрылась. Полиция зла на вас.'}return 'Полиция весь день прочёсывала пустой амбар. Банда вам благодарна.'}}]},
+  {title:'Дешёвый товар',text:'Незнакомец предлагает ящики с инструментами «без документов» за полцены.',ch:[
+    {t:'Купить (300)',s:'+8 инструментов, подозрение +10',need:300,f:()=>{spend(300);G.inv.tools+=8;G.heat+=10;G.rep.bandit+=5;return 'Ящики уже на складе. Лучше не спрашивать, откуда они.'}},
+    {t:'Отказаться',f:()=>'Незнакомец пожимает плечами и уходит.'},
+    {t:'Сообщить в полицию',s:'Полиция +8, бандиты −10',f:()=>{G.rep.police+=8;G.rep.bandit-=10;return 'Торговца краденым задержали.'}}]},
+  {title:'Намёк инспектора',text:'Налоговый инспектор долго разглядывает ваши книги: «Проверка может затянуться… если только…»',ch:[
+    {t:'Дать конверт (200)',s:'Налоговая +10, подозрение +5',need:200,f:()=>{spend(200);G.rep.tax+=10;G.heat+=5;return 'Инспектор вдруг очень спешит.'}},
+    {t:'Сделать вид, что не понял',s:'Налоговая −5',f:()=>{G.rep.tax-=5;return 'Инспектор уходит недовольным.'}},
+    {t:'Записать разговор и отнести в полицию',s:'Полиция +12, налоговая −12',f:()=>{G.rep.police+=12;G.rep.tax-=12;G.heat=Math.max(0,G.heat-10);return 'Инспектора уволили. Коллеги его вас не любят, зато полиция уважает.'}}]},
+  {title:'Сговор',text:'Конкурент предлагает: «Давай вместе поднимем цены. Никто не узнает».',ch:[
+    {t:'Согласиться',s:'Розничные цены +15% на 7 дней, подозрение +8',f:()=>{G.mods.cartel=7;G.heat+=8;G.rep.town-=5;return 'Цены выросли. Горожане ворчат.'}},
+    {t:'Отказаться',f:()=>'Вы остаетесь честным торговцем.'},
+    {t:'Сдать в налоговую',s:'Налоговая +8, конкурент оштрафован',f:()=>{const r=pick(G.rivals);r.money*=0.7;r.anger+=2;G.rep.tax+=8;return r.n+' оштрафован. Он догадывается, кто донёс.'}}]},
+  {title:'Сбор на школу',text:'Горожане собирают деньги на ремонт школы.',ch:[
+    {t:'Пожертвовать 250',need:250,s:'Горожане +15',f:()=>{spend(250);G.rep.town+=15;return 'Ваше имя написали на табличке у входа.'}},
+    {t:'Отказаться',s:'Горожане −3',f:()=>{G.rep.town-=3;return 'Кто-то шепчется за спиной.'}}]},
+  {title:'Работники просят прибавки',text:'Ваши работники говорят, что цены растут, а жалованье нет.',cond:()=>mine().filter(p=>p.bld).length>=2,ch:[
+    {t:'Дать премию (200)',need:200,s:'Горожане +8',f:()=>{spend(200);G.rep.town+=8;return 'Работники довольны.'}},
+    {t:'Отказать',f:()=>{G.mods.strike=3;return 'Работники бастуют: три дня производство −25%.'}}]},
+  {title:'Журналист',text:'Репортёр «Ольховского вестника» пишет статью о местных дельцах.',ch:[
+    {t:'Дать честное интервью',f:()=>{if(G.heat>40){G.heat+=10;return 'Журналист раскопал лишнее. Подозрение растёт.'}G.rep.town+=10;return 'Вышла хвалебная статья. Покупателей стало больше.'}},
+    {t:'Заплатить за статью о конкуренте (250)',need:250,s:'Конкурент теряет 4 дня',f:()=>{spend(250);const r=pick(G.rivals);r.frozen+=4;r.anger+=1;return 'Статья о '+r.n+' наделала шума. Его лавки пустуют.'}},
+    {t:'Отказаться',f:()=>'Статья вышла без вас.'}]},
+  {title:'Полиция готовит облаву',text:'Капитан просит разрешения устроить засаду в вашем амбаре: банда ходит этой дорогой.',cond:()=>G.gang.alive,ch:[
+    {t:'Разрешить',s:'Полиция +15, банда −25, риск мести',f:()=>{G.rep.police+=15;G.rep.bandit-=20;G.gang.str-=25;if(chance(0.35))setTimeout(()=>rob('Месть банды за засаду.'),50);return 'Засада удалась, несколько бандитов в камере.'}},
+    {t:'Отказать',f:()=>'Капитан разочарован.'},
+    {t:'Тайно предупредить банду',s:'Бандиты +25, подозрение +15',f:()=>{G.rep.bandit+=25;G.gang.str+=5;G.heat+=15;G.rep.police-=8;return 'Засада провалилась. Бандиты знают, кому обязаны.'}}]},
+  {title:'Предложение банды',text:'Главарь по кличке Седой предлагает «прогнать через ваши кассы» немного денег.',cond:()=>G.gang.alive&&G.rep.bandit>-20,ch:[
+    {t:'Согласиться (+600)',s:'Бандиты +12, подозрение +18',f:()=>{G.money+=600;G.rep.bandit+=12;G.heat+=18;return 'Деньги отмыты, Седой доволен.'}},
+    {t:'Отказаться',f:()=>{G.rep.bandit-=4;return 'Седой хмыкнул и ушёл.'}},
+    {t:'Согласиться и сдать схему полиции',s:'Полиция +20, бандиты −40',f:()=>{G.rep.police+=20;G.rep.bandit-=40;G.gang.str-=20;G.offended=true;return 'Полиция накрыла кассира банды. Седой поклялся отомстить.'}}]},
+  {title:'Хороший урожай',text:'Погода в этом году на вашей стороне.',cond:()=>myB().some(p=>BT[p.bld.type].cat==='farm'),ch:[{t:'Собрать урожай',f:()=>{G.inv.grain+=20;G.inv.veg+=10;return '+20 зерна и +10 овощей.'}}]},
+  {title:'Большой заказ',text:'Купец из соседнего города хочет 10 мебели или инструментов по двойной цене.',cond:()=>G.inv.furniture>=10||G.inv.tools>=10,ch:[
+    {t:'Продать мебель',s:'10 шт. по '+0+' ',f:()=>{if(G.inv.furniture<10)return 'Мебели не хватает.';G.inv.furniture-=10;const v=Math.round(G.price.furniture*20);earn(v);return 'Заказ выполнен: +'+fmt(v)}},
+    {t:'Продать инструменты',f:()=>{if(G.inv.tools<10)return 'Инструментов не хватает.';G.inv.tools-=10;const v=Math.round(G.price.tools*20);earn(v);return 'Заказ выполнен: +'+fmt(v)}}]}];
+function buildEvent(e){return{title:e.title,text:e.text,ch:e.ch}}
+
+/* ================= ДЕЙСТВИЯ ФРАКЦИЙ ================= */
+function rivalBtn(ri){return G.rivals[ri].n}
+const ACTIONS={
+  police:[
+    {id:'pdon',t:'Пожертвовать на нужды полиции',c:250,s:'Полиция +8, подозрение −6',f:()=>{G.rep.police+=8;G.heat=Math.max(0,G.heat-6);return 'Капитан жмёт вам руку.'}},
+    {id:'pinf',t:'Донести на банду',c:0,s:'Полиция +12, банда −15, риск мести',cond:()=>G.gang.alive,f:()=>{G.rep.police+=12;G.rep.bandit-=25;G.gang.str-=15;G.offended=true;G.protect=0;if(chance(0.35))setTimeout(()=>rob('Банда узнала, кто донёс.'),50);return 'Полиция арестовала двоих из банды.'}},
+    {id:'praid',t:'Профинансировать облаву на логово',c:700,s:'Шанс успеха зависит от репутации',cond:()=>G.gang.alive,f:()=>{const p=clamp(0.35+G.rep.police/200,0.15,0.85);if(chance(p)){G.gang.str-=40;G.rep.police+=10;G.rep.town+=6;G.rep.bandit-=30;G.offended=true;raidFx();return 'Облава удалась! Банда потеряла половину людей.'}G.rep.police+=3;if(chance(0.5)){G.rep.bandit-=15;G.offended=true;return 'Облава сорвалась, и банда узнала, кто её оплатил.'}return 'Бандиты успели уйти. Деньги потрачены зря.'}},
+    {id:'pfalse',t:'Ложный донос на конкурента',c:0,s:'Конкурент «заморожен» на 5 дней, риск разоблачения',rival:true,f:ri=>{const r=G.rivals[ri];r.frozen+=5;r.anger+=2;if(chance(clamp(0.3-G.rep.police/400,0.08,0.5))){G.heat+=25;G.rep.police-=15;return 'Донос оказался ложным, и следователь это понял. Подозрение +25.'}return 'У '+r.n+' обыск. Пять дней его дело стоит.'}},
+    {id:'pbribe',t:'Взятка начальнику полиции',c:400,s:'Подозрение −35, опасно при плохой репутации',f:()=>{if(G.rep.police<-20&&chance(0.4)){G.heat+=30;G.rep.police-=20;return 'Начальник оскорбился и завёл на вас дело!'}G.heat=Math.max(0,G.heat-35);G.rep.police+=2;return 'Пара бумаг исчезла из вашего дела.'}}],
+  tax:[
+    {id:'tcons',t:'Нанять налогового консультанта',c:300,s:'Ставка −4% на 4 недели, законно',f:()=>{G.taxBonus=0.04;G.taxWeeks=2;G.rep.tax+=2;return 'Консультант нашёл законные льготы.'}},
+    {id:'trep',t:'Сообщить о махинациях конкурента',c:0,s:'Конкурент платит штраф 25%',rival:true,f:ri=>{const r=G.rivals[ri];r.anger+=2;if(r.clean&&chance(0.6)){G.rep.tax-=5;return 'Проверка у '+r.n+' ничего не нашла. Налоговая недовольна ложным сигналом.'}r.money*=0.75;G.rep.tax+=6;return r.n+' оштрафован.'}},
+    {id:'tgift',t:'Подарок инспектору',c:200,s:'Налоговая +10, подозрение +5',f:()=>{G.rep.tax+=10;G.heat+=5;return 'Инспектор принял «сувенир».'}}],
+  bandit:[
+    {id:'broof',t:'Купить «крышу» на 4 недели',c:600,s:'Нет налётов, бандиты +15, полиция −5',f:()=>{G.protect=28;G.rep.bandit+=15;G.rep.police-=5;G.heat+=5;G.offended=false;return 'Седой кивает: «Тебя никто не тронет»'}},
+    {id:'bsmug',t:'Контрабанда сырья',c:150,s:'+10 брёвен и +10 железа, подозрение +8',f:()=>{G.inv.wood+=10;G.inv.iron+=10;G.heat+=8;G.rep.bandit+=5;return 'Ночью у склада разгрузили телегу.'}},
+    {id:'barson',t:'Заказать поджог у конкурента',c:500,s:'Конкурент теряет здание, подозрение +15',rival:true,f:ri=>{const r=G.rivals[ri];const own=plots.filter(p=>p.owner==='r'+ri&&p.bld);G.rep.bandit+=10;G.heat+=15;r.anger+=3;if(!own.length)return 'У него нечего жечь.';const p=pick(own);fireAt(p);p.bld=null;p.owner='none';redrawPlot(p);if(chance(0.2)){G.heat+=25;return 'Поджог удался, но свидетель видел ваших людей. Подозрение растёт.'}return 'Ночью у '+r.n+' сгорело здание. Участок снова продаётся.'}},
+    {id:'bmis',t:'Сбить полицию со следа банды',c:0,s:'Бандиты +20, банда крепнет, риск',f:()=>{G.rep.bandit+=20;G.gang.str+=8;if(chance(0.25)){G.heat+=20;G.rep.police-=15;return 'Полиция поняла, что вы врёте.'}return 'Полиция ищет банду не там. Седой ценит такое.'}},
+    {id:'btrap',t:'Заманить банду в засаду полиции',c:0,s:'Нужно доверие бандитов (≥10). Банда −35',cond:()=>G.rep.bandit>=10,f:()=>{G.gang.str-=35;G.rep.police+=15;raidFx();if(chance(0.4)){G.rep.bandit=-60;G.offended=true;setTimeout(()=>rob('Банда раскусила вашу двойную игру.'),50);return 'Засада удалась, но выжившие поняли, кто их сдал.'}G.rep.bandit-=5;return 'Полиция взяла бандитов с поличным. Они даже не догадываются, что это были вы.'}}]};
+function doAction(fac,a,ri){if(G.cool[a.id]>G.day){toast('Это можно сделать снова на '+G.cool[a.id]+'-й день');return}
+  if(G.money<a.c){toast('Не хватает денег');return}
+  if(a.c)spend(a.c);G.cool[a.id]=G.day+3;const res=a.f(ri);
+  if(G.gang.alive&&G.gang.str<=0)gangDestroyed();
+  log(res);toast(res);checkEnd();renderAll()}
+function gangDestroyed(){G.gang.alive=false;G.gang.str=0;G.rep.town+=20;G.rep.police+=15;G.offended=false;G.protect=0;
+  hideout.visible=false;ruins.visible=true;queue({title:'Банда разгромлена!',text:'Логово Седого сожжено, сам он бежал из города. Горожане вздохнули свободно.',ch:[{t:'Ура!',f:()=>''}]})}
+
+/* ================= ЛОГОВО, ЛЮДИ, МАШИНЫ ================= */
+const hideout=new THREE.Group();MODELS.hideout(hideout);hideout.position.set(HX,0,HX);scene.add(hideout);hideout.traverse(o=>o.userData.special='bandit');
+const ruins=new THREE.Group();bx(ruins,4,0.5,3,'#2a2420');bx(ruins,0.6,1.4,0.6,'#2a2420',-1.5,0,1);ruins.position.set(HX,0,HX);ruins.visible=false;scene.add(ruins);
+const nodes=[];for(let k=0;k<=N;k++)nodes.push((k-N/2)*S);
+function walker(color,isBandit){const g=new THREE.Group();cy(g,0.22,0.28,0.9,color,0,0.35);sp(g,0.2,isBandit?'#3a2e26':'#f0c9a0',0,1.45,0);cy(g,0.08,0.08,0.4,'#3a3a40',-0.1,0,0,5);cy(g,0.08,0.08,0.4,'#3a3a40',0.1,0,0,5);
+  if(isBandit)cy(g,0.22,0.24,0.18,'#1a1a1a',0,1.55,0,8);scene.add(g);return g}
+const people=[];
+for(let k=0;k<34;k++){const g=walker(pick(['#c0503a','#3a6ab0','#5a8a4a','#d8b040','#8a5aa8','#e0e0e0','#507080']));const w={g,a:[RI(0,N),RI(0,N)],b:null,sp:R(1.4,2.2),off:R(-1.6,1.6),t:0};w.b=nextNode(w.a);people.push(w)}
+function nextNode(a){const o=[];if(a[0]>0)o.push([a[0]-1,a[1]]);if(a[0]<N)o.push([a[0]+1,a[1]]);if(a[1]>0)o.push([a[0],a[1]-1]);if(a[1]<N)o.push([a[0],a[1]+1]);return pick(o)}
+const car=new THREE.Group();bx(car,1.8,0.7,3.2,'#f4f4f4',0,0.3);bx(car,1.7,0.6,1.6,'#2f5fb8',0,1,-0.2);const siren=mk(new THREE.BoxGeometry(0.8,0.2,0.3),new THREE.MeshBasicMaterial({color:0x3f8cff}),0,1.4,-0.2);car.add(siren);
+for(const[a,b]of[[-0.9,1],[0.9,1],[-0.9,-1],[0.9,-1]]){const w=mk(new THREE.CylinderGeometry(0.35,0.35,0.25,10),'#222',a,0.35,b);w.rotation.z=Math.PI/2;car.add(w)}scene.add(car);
+const carW={a:[2,3],b:[2,4],t:0,sp:7};
+const bandits=[];for(let k=0;k<5;k++){const g=walker('#2a2a2e',true);bandits.push({g,ang:R(0,6),r:R(3,7),sp:R(0.2,0.5)})}
+function moveAlong(w,dt,lane){const ax=nodes[w.a[0]],az=nodes[w.a[1]],bx2=nodes[w.b[0]],bz=nodes[w.b[1]];const len=Math.hypot(bx2-ax,bz-az);w.t+=w.sp*dt/len;
+  if(w.t>=1){w.t=0;const prev=w.a;w.a=w.b;let n=nextNode(w.a);if(n[0]===prev[0]&&n[1]===prev[1]&&Math.random()<0.8)n=nextNode(w.a);w.b=n;return}
+  const dx=(bx2-ax)/len,dz=(bz-az)/len;const x=ax+(bx2-ax)*w.t-dz*lane,z=az+(bz-az)*w.t+dx*lane;w.g.position.set(x,0.1,z);w.g.rotation.y=Math.atan2(dx,dz)}
+
+// эффекты
+const fx=[];
+function fireAt(p){for(let k=0;k<40;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(R(0.25,0.6),6,5),new THREE.MeshBasicMaterial({color:pick([0xff7a2a,0xffb02a,0x555555]),transparent:true}));m.position.set(p.x+R(-3,3),R(0.5,2),p.z+R(-3,3));scene.add(m);fx.push({m,v:[R(-0.3,0.3),R(1.5,3.5),R(-0.3,0.3)],life:R(1.5,3.5),t:0})}}
+function smokeAt(x,y,z,c=0x9a9a9a){const m=new THREE.Mesh(new THREE.SphereGeometry(0.35,6,5),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.6}));m.position.set(x,y,z);scene.add(m);fx.push({m,v:[R(-0.2,0.2),1.1,R(-0.2,0.2)],life:3,t:0,grow:true})}
+let raidT=0;function raidFx(){raidT=8}
+
+/* ================= КАМЕРА И ВВОД ================= */
+const cam={x:0,z:10,yaw:0.5,pitch:0.9,dist:62};
+function placeCam(){const h=Math.cos(cam.pitch)*cam.dist;camera.position.set(cam.x+Math.sin(cam.yaw)*h,Math.sin(cam.pitch)*cam.dist,cam.z+Math.cos(cam.yaw)*h);camera.lookAt(cam.x,0,cam.z)}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const keys={};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;if(!G||G.over)return;
+  if(e.code==='Space'&&!modalOpen){e.preventDefault();G.paused=!G.paused;renderTop()}
+  if(e.code==='Digit1'){G.speed=1;G.paused=false;renderTop()}if(e.code==='Digit2'){G.speed=2;G.paused=false;renderTop()}if(e.code==='Digit3'){G.speed=4;G.paused=false;renderTop()}
+  if(e.code==='Escape')select(null)});
+addEventListener('keyup',e=>keys[e.code]=false);
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+let drag=null;
+cvs.addEventListener('contextmenu',e=>e.preventDefault());
+const tps=new Map();let pinch=null;
+function pinchState(){const a=[...tps.values()];const dx=a[1].x-a[0].x,dy=a[1].y-a[0].y;return{d:Math.hypot(dx,dy),ang:Math.atan2(dy,dx),my:(a[0].y+a[1].y)/2}}
+cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);if(e.pointerType==='touch'){tps.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tps.size===2){drag=null;pinch=pinchState();return}if(tps.size>2)return}
+  drag={b:e.button,x:e.clientX,y:e.clientY,moved:false}});
+cvs.addEventListener('pointercancel',e=>{tps.delete(e.pointerId);if(tps.size<2)pinch=null;drag=null});
+cvs.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'&&tps.has(e.pointerId)){tps.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&tps.size>=2){const n=pinchState();
+    cam.dist=clamp(cam.dist*pinch.d/Math.max(10,n.d),22,140);let da=n.ang-pinch.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;cam.pitch=clamp(cam.pitch+(n.my-pinch.my)*0.004,0.45,1.35);pinch=n;return}}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
+    if(drag.moved){if(drag.b===0){const k=cam.dist*0.0018;const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
+        cam.x-=(rx*dx-fx*dy)*k;cam.z-=(rz*dx-fz*dy)*k}else{cam.yaw-=dx*0.006;cam.pitch=clamp(cam.pitch+dy*0.004,0.45,1.35)}}}
+  if(e.pointerType!=='touch')hover(e)});
+cvs.addEventListener('pointerup',e=>{const wasPinch=!!pinch||tps.size>1;tps.delete(e.pointerId);if(tps.size<2)pinch=null;if(drag&&!drag.moved&&drag.b===0&&!wasPinch)clickAt(e);drag=null});
+cvs.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clamp(cam.dist*(e.deltaY>0?1.1:0.9),22,140)},{passive:false});
+function pickAt(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
+  const objs=[...plotPickers,...plots.map(p=>p.g),hideout];const h=ray.intersectObjects(objs,true);
+  for(const x of h){let o=x.object;while(o){if(o.userData.plot!==undefined)return{plot:o.userData.plot};if(o.userData.special)return{special:o.userData.special};o=o.parent}}return null}
+function clickAt(e){if(!G||G.over)return;const h=pickAt(e);if(!h)return select(null);if(h.special)return select('bandit');select(h.plot)}
+const tip=$('#tip');
+function hover(e){if(!G||drag&&drag.moved){tip.style.display='none';return}const h=pickAt(e);let s='';
+  if(h&&h.special)s='<b>Логово банды Седого</b>';else if(h){const p=plots[h.plot];s=plotTitle(p);if(p.owner==='none'&&isLocked(p))s+='<br><span class="mini">Район «'+DIST[p.dist].n+'» откроется на '+DIST[p.dist].day+'-й день</span>';else if(p.owner==='none')s+='<br><span class="mini">Цена: '+fmt(salePrice(p))+'</span>'}
+  if(s){tip.innerHTML=s;tip.style.display='block';tip.style.left=Math.min(innerWidth-270,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'}else tip.style.display='none'}
+cvs.addEventListener('pointerleave',()=>tip.style.display='none');
+
+// выделение
+const selBox=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(10.6,0.4,10.6)),new THREE.LineBasicMaterial({color:0xffd24a}));selBox.visible=false;scene.add(selBox);
+function select(s){if(!G)return;G.sel=s;if(MOB){document.body.classList.toggle('panelOpen',s!=null);if(s!=null)document.body.classList.remove('invOpen','repsOpen');syncDock()}if(typeof s==='number'){selBox.visible=true;selBox.position.set(plots[s].x,0.25,plots[s].z)}else if(s==='bandit'){selBox.visible=true;selBox.position.set(HX,0.25,HX)}else selBox.visible=false;renderPanel()}
+
+/* ================= UI ================= */
+const logs=[];function log(s){if(!s)return;logs.unshift(s);logs.length=Math.min(logs.length,8);renderLog()}
+function toast(s){const d=document.createElement('div');d.textContent=s;$('#toast').appendChild(d);while($('#toast').children.length>3)$('#toast').firstChild.remove();setTimeout(()=>d.remove(),5000)}
+function renderLog(){$('#log').innerHTML=logs.slice(0,6).map(s=>'<p>'+esc(s)+'</p>').join('')}
+function clock(){const m=Math.floor((6+G.t*16)*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function renderTop(){const nw=netWorth();
+  $('#top').innerHTML='<span class="money">'+fmt(G.money)+' ₽</span><span class="stat">День <b>'+G.day+'</b>, '+clock()+'</span>'+
+  '<span class="goal"><span class="mini">Состояние</span><span class="bar"><i style="width:'+clamp(nw/curGoal()*100,0,100)+'%"></i></span><b>'+fmt(nw)+'</b><span class="mini">/ '+fmt(curGoal())+'</span></span>'+
+  '<span class="stat">'+G.rivals.map((r,i)=>'<span style="color:'+r.c+'">●</span> '+esc(r.n.split(' ').pop())+' <b>'+fmt(rivalWorth(i))+'</b>').join(' &nbsp; ')+'</span>'+
+  ((G.tenders||[]).some(t=>t.state==='open'&&!t.bid||t.state==='won')?'<button class="btn" id="tbtn" style="min-height:32px;padding:4px 10px">Тендеры: '+(G.tenders||[]).filter(t=>t.state==='open'&&!t.bid||t.state==='won').length+'</button>':'')+'<span class="sp"><button data-s="0" class="'+(G.paused?'on':'')+'" title="Пауза (пробел)">❚❚</button><button data-s="1" class="'+(!G.paused&&G.speed===1?'on':'')+'">1×</button><button data-s="2" class="'+(!G.paused&&G.speed===2?'on':'')+'">2×</button><button data-s="4" class="'+(!G.paused&&G.speed===4?'on':'')+'">4×</button></span>';
+  const tb=$('#tbtn');if(tb)tb.onclick=()=>select(null);$('#top').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=+b.dataset.s;if(!s)G.paused=!G.paused;else{G.speed=s;G.paused=false}renderTop()})}
+function repBar(n,v,c){const w=Math.abs(v)/2;return '<div class="rep"><div class="h"><span>'+n+'</span><b style="color:'+(v>=0?c:'#ff8a7a')+'">'+(v>0?'+':'')+Math.round(v)+'</b></div><div class="t"><i style="background:'+c+';left:'+(v>=0?50:50-w)+'%;width:'+w+'%"></i></div></div>'}
+function renderReps(){const h=G.heat;
+  $('#reps').innerHTML='<div class="sec" style="margin-top:0">Репутация</div>'+repBar('Полиция',G.rep.police,'var(--pol)')+repBar('Налоговая',G.rep.tax,'var(--tax)')+repBar('Бандиты',G.rep.bandit,'var(--ban)')+repBar('Горожане',G.rep.town,'var(--town)')+
+  '<div class="rep heat"><div class="h"><span>Подозрение</span><b style="color:'+(h>70?'#ff6a5a':h>40?'#f2b632':'var(--ink)')+'">'+Math.round(h)+' / 100</b></div><div class="t"><i style="left:0;width:'+clamp(h,0,100)+'%;background:linear-gradient(90deg,#f2b632,#e0503f)"></i></div></div>'+
+  '<div class="mini">'+(G.gang.alive?'Сила банды: <b style="color:var(--ink)">'+Math.round(G.gang.str)+'</b>':'Банда разгромлена')+(G.protect?' · «крыша» ещё '+G.protect+' дн.':'')+(G.offended&&G.gang.alive&&!G.protect?'<br><span style="color:#ff8a7a">Банда на вас обижена: возможны налёты</span>':'')+(G.audit?'<br><span style="color:#f2b632">Ожидается налоговая проверка</span>':'')+'</div>'}
+function invRel(){const S=new Set(['grain','veg','milk']);for(const p of myB()){const b=BT[p.bld.type];if(b.prod)for(const k in b.prod)S.add(k);if(b.feed)for(const k in b.feed)S.add(k);if(b.conv){S.add(b.conv.i);S.add(b.conv.o)}if(b.multi)for(const r of b.multi){if(r.req&&!(p.bld.ups&&p.bld.ups[r.req]))continue;for(const k in r.ins)S.add(k);for(const o in r.o)S.add(o)}if(b.crop&&CROP[b.type])S.add(CROP[b.type].g);if(b.type==='dairy')S.add((p.bld.herd||'milk')==='milk'?'milk':'cattle')}return S}
+function renderInv(){const S=invRel();$('#inv').innerHTML=Object.keys(GOODS).filter(k=>G.inv[k]>0||S.has(k)).map(k=>{const c=capOf(k),full=G.inv[k]>=c*0.9;return '<span class="gd" title="'+GOODS[k].n+': на складе '+G.inv[k]+' из '+c+'"><i style="background:'+GOODS[k].c+'"></i>'+GOODS[k].n+(G.q&&G.q[k]>=0.5&&G.inv[k]>0?' '+tierTag(Math.min(4,Math.round(G.q[k]))):'')+' <b style="'+(full?'color:#ff9a6a':'')+'">'+G.inv[k]+'</b><span>/'+c+' · '+G.price[k].toFixed(G.price[k]<20?1:0)+'</span></span>'}).join('')}
+function bar(q,c){return '<div style="height:8px;background:#43392e;border-radius:5px;overflow:hidden;margin:4px 0 8px"><i style="display:block;height:100%;width:'+clamp(q*100,0,100)+'%;background:'+c+'"></i></div>'}
+function stageBar(c,st){const col=['#8a5a32','#5fbf3f','#e8c23a'],tot=st.days[0]+st.days[1]+st.days[2];
+  return '<div style="display:flex;gap:3px;margin:4px 0 2px">'+[0,1,2].map(i=>{const f=i<c.stage?1:i>c.stage?0:clamp(c.prog,0,1);return '<div style="flex:'+(st.days[i]/tot).toFixed(3)+';height:10px;background:#3a3129;border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:'+(f*100).toFixed(1)+'%;background:'+col[i]+'"></i></div>'}).join('')+'</div><div style="display:flex;gap:3px;font-size:11px;color:var(--dim);margin-bottom:6px">'+[0,1,2].map(i=>'<span style="flex:'+(st.days[i]/tot).toFixed(3)+';color:'+(i===c.stage?col[i]:'')+'">'+STAGEN[i]+'</span>').join('')+'</div>'}
+function fieldHTML(p){const c=p.bld.crop,e=p.bld.eq||{};const st=fieldStats(p);const rate=1/st.days[c.stage];const left=Math.max(0,(1-c.prog)/rate).toFixed(1);
+  let h='<div class="sec">Урожай</div>';
+  h+=stageBar(c,st);
+  h+='<div class="row"><span>Сейчас: '+STAGEN[c.stage].toLowerCase()+'</span><span>ещё '+left+' дн.</span></div>';
+  h+='<div class="row"><span>Ожидаемый урожай</span><span>'+cropYield(p,c.stage===2?st.combine:undefined)+' '+GOODS[CROP[p.bld.type].g].n.toLowerCase()+'</span></div>';
+  if(c.fert||c.herb||c.dry)h+='<div class="mini">'+(c.fert?'Удобрено (+25%). ':'')+(c.herb?'Обработано гербицидами (+15%). ':'')+(c.dry&&!upLv(p.bld,'irr')?'Пострадало от засухи (−30%).':'')+'</div>';
+  // наглядные бонусы
+  const nm=id=>id==='irr'?'Орошение '+tierTag(upLv(p.bld,'irr')):esc(MACH[id].n)+' '+tierTag(MACH[id].tier);
+  h+='<div class="sec">Бонусы поля</div><div class="stages">'+[0,1,2].map(i=>{const r=st.red[i];const best=st.src[i].reduce((m,id)=>Math.max(m,id==='irr'?upLv(p.bld,'irr'):MACH[id].tier),0);
+    return '<div class="stg'+(i===c.stage?' now':'')+'" style="--tc:'+(best?TIER[best].c:'#5a5048')+'"><b>'+STAGEN[i]+'</b><span class="pct">'+(r>0?'−'+Math.round(r*100)+'%':'0%')+'</span><small>'+st.base[i]+' → '+(Math.round(st.days[i]*10)/10)+' дн.</small><small>'+(st.src[i].length?st.src[i].map(nm).join('<br>'):i===2?'вручную, потеря 15%':i<2&&st.needTr&&(i===0?e.seeder:e.sprayer)?'<b style="color:#ff9a6a">нужен трактор</b>':'без техники')+'</small></div>'}).join('')+'</div>';
+  h+='<div class="stg yld" style="--tc:#6dbb4a"><b>Урожай</b><span class="pct">+'+Math.round((st.mult-1)*100)+'%</span><small>'+(st.yl.length?st.yl.map(y=>y[0]+' +'+Math.round(y[1]*100)+'%'+(y[2]?' '+tierTag(y[2]):'')).join(' · '):'нет бонусов')+'</small></div>';
+  h+='<div class="sec">Техника и улучшения поля</div><p class="mini" style="margin:0 0 6px">«+» улучшает до следующего уровня (платите разницу), «−» понижает (возвращается половина разницы). Всё работает только на этом поле.</p>';
+  for(const k of Object.keys(MACHK)){const L=machList(k),cur=e[k],ti=cur?L.indexOf(cur)+1:0,nx=L[ti],pv=ti>1?L[ti-2]:null;const m=cur?MACH[cur]:null;
+    const up=nx?MACH[nx].cost-(m?m.cost:0):0;const fx=m?(m.eff?'навесное '+Math.round(m.eff*100)+'%':'−'+Math.round(m.red*100)+'% '+(k==='seeder'?'посев':k==='sprayer'?'рост':'уборка')):'нет';
+    h+=slotHTML('e:'+k,MACHK[k].replace(/ \(.*\)/,''),m?m.tier:0,m?m.n.replace(/^(Трактор|Комбайн) /,''):'',fx,nx?(tierTag(MACH[nx].tier)+' '+esc(MACH[nx].n.replace(/^(Трактор|Комбайн) /,''))+' · '+fmt(up)+' ₽'):'максимум',nx&&G.money>=up,!!cur,(k==='seeder'||k==='sprayer')&&cur&&!e.tractor?'нужен трактор':'')}
+  for(const k in FUP){const u=FUP[k],l=upLv(p.bld,k);const cost=l<4?u.lv[l+1].cost:0;h+=slotHTML('u:'+k,u.n,l,l?'●':'',l?u.d(l):'нет',l<4?tierTag(l+1)+' '+fmt(cost)+' ₽':'максимум',l<4&&G.money>=cost,l>0,'')}
+  h+='<label class="row"><span>Удобрения при посеве (30 ₽ за цикл, +25%)</span><input type="checkbox" data-tg="fert" '+(p.bld.fert?'checked':'')+'></label>';
+  h+='<label class="row"><span>Гербициды (20 ₽ за цикл, +15%, нужен опрыскиватель)</span><input type="checkbox" data-tg="herb" '+(p.bld.herb?'checked':'')+'></label>';
+  return h}
+function machList(k){return Object.keys(MACH).filter(id=>MACH[id].k===k).sort((a,b)=>MACH[a].tier-MACH[b].tier)}
+function slotHTML(key,label,tier,name,fx,next,canUp,canDn,warn){return '<div class="slot" style="--tc:'+(tier?TIER[tier].c:'#5a5048')+'"><button class="sb" data-sdn="'+key+'" title="Понизить уровень"'+(canDn?'':' disabled')+'>−</button><div class="sm"><div><b>'+label+'</b> '+(tier?'<span class="tn">'+esc(name)+'</span>':'')+'</div><small>'+fx+(warn?' · <b style="color:#ff9a6a">'+warn+'</b>':'')+'</small><small class="nx">дальше: '+next+'</small></div><button class="sb" data-sup="'+key+'" title="Улучшить"'+(canUp?'':' disabled')+'>+</button></div>'}
+function stepSlot(p,key,dir){const [t,k]=key.split(':');const b=p.bld;
+  if(t==='e'){const e=b.eq=b.eq||{},L=machList(k),ti=e[k]?L.indexOf(e[k])+1:0;
+    if(dir>0){const nx=L[ti];if(!nx)return;const c=MACH[nx].cost-(e[k]?MACH[e[k]].cost:0);if(G.money<c){toast('Не хватает денег');return}spend(c);e[k]=nx;log(MACH[nx].n+' для поля.')}
+    else{if(!ti)return;const pv=ti>1?L[ti-2]:null;earn(Math.round((MACH[e[k]].cost-(pv?MACH[pv].cost:0))*0.5));e[k]=pv}
+    assignMachines()}
+  else{const U=FUP[k]||QUP[k];b.up=b.up||{};const l=upLv(b,k);if(dir>0){if(l>=4)return;const c=U.lv[l+1].cost;if(G.money<c){toast('Не хватает денег');return}spend(c);b.up[k]=l+1}else{if(!l)return;earn(Math.round(U.lv[l].cost*0.5));b.up[k]=l-1}redrawPlot(p)}
+  renderAll()}
+function bupHTML(p){const b=p.bld;b.ups=b.ups||{};let h='';
+  const qk=Object.keys(QUP).filter(k=>QUP[k].for.includes(b.type));if(qk.length){h+='<div class="sec">'+(BT[b.type].sell?'Привлечение покупателей':'Качество')+'</div>';
+    for(const k of qk){const u=QUP[k],l=upLv(b,k);const cost=l<4?u.lv[l+1].cost:0;h+=slotHTML('u:'+k,u.n,l,l?'●':'',l?u.d(l):'нет',l<4?tierTag(l+1)+' '+fmt(cost)+' ₽':'максимум',l<4&&G.money>=cost,l>0,'')}
+    if(BT[b.type].sell){const cs=plots.filter(q=>q.owner[0]==='r'&&q.bld&&BT[q.bld.type].cat==='shop');if(cs.length)h+='<p class="mini" style="margin:4px 0">У соперников '+cs.length+' лавок. Их уровень: '+G.rivals.map(r=>'<span style="color:'+r.c+'">●</span> '+(r.lvl?tierTag(r.lvl):'обычный')).join(' ')+'. Чем лучше ваш персонал и оформление, тем больше покупателей вы у них забираете.</p>'}}
+  if(b.type==='dairy'){const herd=b.herd||'milk';h+='<div class="sec">Стадо</div><div style="display:flex;gap:6px">'+Object.keys(HERD).map(k=>'<button class="btn'+(k===herd?' pri':'')+'" style="flex:1" data-herd="'+k+'"'+(k!==herd&&G.money<300?' disabled':'')+'>'+HERD[k].n+'<small>'+HERD[k].d+(k!==herd?' · смена 300 ₽':'')+'</small></button>').join('')+'</div>';
+    const bl=b.breed||0;h+='<div class="row"><span>Порода</span><span>'+BREED[bl].n+(bl?' (+'+Math.round(BREED[bl].m*100)+'%)':'')+'</span></div>';
+    if(bl<2)h+='<button class="btn" data-breed'+(G.money<BREED[bl+1].cost?' disabled':'')+'><b>'+BREED[bl+1].n+'</b> · '+fmt(BREED[bl+1].cost)+' ₽<small>+'+Math.round(BREED[bl+1].m*100)+'% к '+(herd==='milk'?'надоям':'привесу')+'</small></button>';
+    const m=prodMult(p)*(1+BREED[bl].m);h+='<div class="row"><span>Сейчас даёт</span><span>'+(herd==='milk'?'+'+Math.round(6*m)+' молока':'+'+Math.round(3*m)+' мяса, ест '+Math.round(4*m*(b.ups.mix?0.5:1))+' зерна')+' в день</span></div>'}
+  const L=b.type==='dairy'?DAIRY_EQ[b.herd||'milk']:BUP[b.type];if(!L||!L.length)return h;
+  h+='<div class="sec">'+(b.type==='dairy'?'Оборудование':'Улучшения')+'</div><div class="grid">'+L.map(u=>{const fx=u.m?'+'+Math.round(u.m*100)+'% '+(BT[b.type].sell?'покупателей':'к выработке'):u.cap?'+'+u.cap+' мест':u.feed?'корма нужно вдвое меньше':u.make?'начнёт делать '+u.make:'';
+    if(b.ups[u.id])return '<div class="row"><span>'+u.n+'</span><span>есть · '+fx+'</span></div>';const lock=u.req&&!b.ups[u.req];
+    return '<button class="btn" data-bup="'+u.id+'"'+(G.money<u.cost||lock?' disabled':'')+'><b>'+u.n+'</b> · '+fmt(u.cost)+' ₽<small>'+fx+(lock?' · сначала: '+L.find(x=>x.id===u.req).n:'')+'</small></button>'}).join('')+'</div>';return h}
+function bindGarageLink(){}
+function plotTitle(p){if(p.kind==='police')return '<b>Полицейский участок</b>';if(p.kind==='tax')return '<b>Налоговая инспекция</b>';if(p.kind==='market')return '<b>Рынок</b>';if(p.kind==='house')return 'Жилой дом';
+  const who=p.owner==='player'?'Ваш участок':p.owner==='none'?(isLocked(p)?'Закрытый район':'Участок продаётся'):'Участок: '+esc(G.rivals[+p.owner[1]].n);return '<b>'+(p.bld?BT[p.bld.type].n:who)+'</b>'+(p.bld?'<br><span class="mini">'+who+'</span>':'')}
+const RINGN=['','центр','средний пояс','окраина','поля за городом','новый район'];
+function ringNote(r,p){if(r===5&&p&&p.dist){const d=DIST[p.dist];return 'Район «'+d.n+'»: '+d.d+(G.open&&G.open[p.dist]?'':'. Откроется на '+d.day+'-й день')}return r===1?'Центр: лавки +40% покупателей':r===3?'Окраина: лавки −30% покупателей, коровники +25%':r===4?'Поля за городом: только фермерские постройки, урожай +25%':'Средний пояс: без бонусов'}
+function actionList(fac){return ACTIONS[fac].filter(a=>!a.cond||a.cond()).map(a=>{const cd=G.cool[a.id]>G.day;const dis=cd||G.money<a.c;
+  if(a.rival)return '<div class="btn" style="cursor:default"><b>'+a.t+'</b><small>'+a.s+(a.c?' · '+a.c+' ₽':'')+(cd?' · снова на '+G.cool[a.id]+'-й день':'')+'</small><div style="display:flex;gap:6px;margin-top:6px">'+G.rivals.map((r,i)=>'<button class="btn" style="padding:4px 8px;min-height:32px" data-a="'+a.id+'" data-r="'+i+'"'+(dis?' disabled':'')+'><span style="color:'+r.c+'">●</span> '+esc(r.n)+'</button>').join('')+'</div></div>';
+  return '<button class="btn" data-a="'+a.id+'"'+(dis?' disabled':'')+'><b>'+a.t+'</b><small>'+a.s+(a.c?' · '+a.c+' ₽':'')+(cd?' · снова на '+G.cool[a.id]+'-й день':'')+'</small></button>'}).join('')}
+function renderPanel(){renderPanel0();if(MOB){$('#panel').insertAdjacentHTML('afterbegin','<button class="pcl" id="pcl" aria-label="Закрыть">×</button>');$('#pcl').onclick=()=>{document.body.classList.remove('panelOpen');syncDock()}}}
+function renderPanel0(){const el=$('#panel');const s=G.sel;let h='';
+  if(s==='bandit'){h='<h2>Логово банды</h2><div class="sub">Главарь — Седой. '+(G.gang.alive?'Сила банды '+Math.round(G.gang.str)+'.':'Банда разгромлена.')+'</div>';
+    h+=G.gang.alive?'<div class="grid">'+actionList('bandit')+'</div>':'<p>Здесь остались только угли.</p>';el.innerHTML=h;bindActs('bandit');return}
+  if(typeof s!=='number'){h='<h2>Ваше дело</h2><div class="sub">Путь: '+PATHS[G.path].n+'</div>';
+    const m=mine();h+=m.length?m.map(p=>'<div class="row"><span>'+(p.bld?BT[p.bld.type].n:'Пустой участок')+'</span><span class="mini">'+RINGN[p.ring]+(p.bld&&!p.bld.built?' · стройка':'')+(p.bld&&p.bld.dis?' · ремонт':'')+'</span></div>').join(''):'<p>У вас нет участков.</p>';
+    h+=tendersHTML();
+    h+='<div class="sec">Как играть</div><p class="mini">Покупайте участки (белые таблички) и стройте на них. Поля растут в три этапа: посев, созревание, уборка; технику и улучшения (медь, серебро, золото, алмаз) покупают для каждого поля отдельно. Над полем видно ускорение каждого этапа (П, Р, У) и бонус к урожаю. Мельницы, цеха, лавки и коровники можно улучшать. Зерно можно продать оптом дёшево или смолоть на мельнице в муку, а из муки испечь хлеб. Что не влезает на склад, сразу уходит оптом: стройте склады и элеваторы. Лавки продают товар в розницу дороже. Нажмите на <b>полицию</b>, <b>налоговую</b> или <b>логово банды</b> в лесу, чтобы договариваться с ними.</p>';
+    el.innerHTML=h;bindTenders(el);return}
+  const p=plots[s];
+  if(p.kind==='police'||p.kind==='tax'){const fac=p.kind;h='<h2>'+(fac==='police'?'Полицейский участок':'Налоговая инспекция')+'</h2><div class="sub">'+(fac==='police'?'Капитан Лукин и участковый Сомов. Хорошие отношения снижают подозрение и помогают против банды.':'Раз в две недели вы подаёте декларацию. Хорошая репутация снижает риск проверок.')+'</div><div class="grid">'+actionList(fac)+'</div>';el.innerHTML=h;bindActs(fac);return}
+  if(p.kind==='market'){h='<h2>Рынок</h2><div class="sub">Оптовые цены. Продажа большими партиями сбивает цену.</div>';
+    for(const k of SELLABLE.filter(k=>G.inv[k]>0))h+='<div class="row"><span>'+GOODS[k].n+' ('+G.inv[k]+')</span><span><button class="btn" style="min-height:30px;padding:3px 8px" data-sell="'+k+'"'+(G.inv[k]?'':' disabled')+'>Продать всё · '+fmt(G.inv[k]*G.price[k])+'</button></span></div>';
+    for(const k of ['wood','iron','grain','flour','milk','veg','cattle','pigs','hide','wool','eggs','meat'])h+='<div class="row"><span>Купить: '+GOODS[k].n+' ('+G.inv[k]+')</span><span><button class="btn" style="min-height:30px;padding:3px 8px" data-buy="'+k+'">Купить 10 · '+fmt(G.price[k]*10.5)+'</button></span></div>';
+    h+='<div class="sec">Настройки</div><label class="row"><span>Продавать готовый товар оптом в конце дня (сырьё для своих мельниц и цехов остаётся на складе; запас 30 шт. для лавок)</span><input type="checkbox" id="as" '+(G.autoSell?'checked':'')+'></label><label class="row"><span>Автозакупка сырья и товара для лавок</span><input type="checkbox" id="ab" '+(G.autoBuy?'checked':'')+'></label>';
+    el.innerHTML=h;el.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const v=sellGood(b.dataset.sell,G.inv[b.dataset.sell]);toast('+'+fmt(v)+' ₽');renderAll()});
+    el.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{buyGood(b.dataset.buy,10);renderAll()});
+    $('#as').onchange=e=>G.autoSell=e.target.checked;$('#ab').onchange=e=>G.autoBuy=e.target.checked;return}
+  if(p.kind==='house'){el.innerHTML='<h2>Жилой дом</h2><div class="sub">Здесь живут ваши покупатели. Чем лучше к вам относятся горожане, тем больше продают лавки.</div>';return}
+  h='<h2>'+plotTitle(p).replace(/<br>.*/,'').replace(/<\/?b>/g,'')+'</h2><div class="sub">'+RINGN[p.ring]+'. '+ringNote(p.ring,p)+'</div>';
+  if(p.owner==='none'&&isLocked(p)){h+='<p>Этот район ещё закрыт. Мэрия откроет его на '+DIST[p.dist].day+'-й день.</p>'}
+  else if(p.owner==='none'){const pr=salePrice(p);h+=(p.bld?'<p>Здесь стоит «'+BT[p.bld.type].n+'» разорившегося владельца. Покупаете вместе со зданием.</p>':'')+'<button class="btn pri" id="buy"'+(G.money<pr?' disabled':'')+'>Купить участок · '+fmt(pr)+' ₽<small>налог на землю '+fmt(landTax(p,mine().length+1)*taxK())+' ₽/день, без постройки в 2,5 раза больше</small></button>'}
+  else if(p.owner==='player'){
+    if(!p.bld){h+='<div class="sec">Что построить</div><div class="grid">'+Object.keys(BT).filter(t=>p.ring!==4||FARMLAND_OK.includes(t)).map(t=>{const b=BT[t],c=costOf(t);return '<button class="btn" data-b="'+t+'"'+(G.money<c?' disabled':'')+'><b>'+b.n+'</b> · '+fmt(c)+' ₽<small>'+b.d+'. Содержание '+b.up+'/день. '+(b.cat===G.path?'Ваш профиль: +50%':b.cat==='any'?'':'Не ваш профиль: дороже на 40%')+'</small></button>'}).join('')+'</div>';
+      h+='<div class="sec">Участок</div><p class="mini" style="margin:0 0 6px">Налог на пустую землю в 2,5 раза выше. '+ltNote(p)+'</p><button class="btn" id="sellp">Продать участок · '+fmt(plotPrice(p)*0.7)+' ₽</button>'}
+    else{const b=BT[p.bld.type];h+='<div class="row"><span>Состояние</span><span>'+(!p.bld.built?'строится, будет готово завтра':p.bld.dis?'ремонт после поджога, '+p.bld.dis+' дн.':'работает')+'</span></div><div class="row"><span>Что делает</span><span>'+b.d+'</span></div><div class="row"><span>Содержание</span><span>'+b.up+' ₽/день</span></div><div class="row"><span>Налог на землю</span><span>'+fmt(landTax(p,mine().length)*taxK())+' ₽/день</span></div>';
+      if(b.crop&&p.bld.built)h+=fieldHTML(p);
+      if(p.bld.built)h+=bupHTML(p);
+      if(b.prod&&p.bld.built&&p.bld.type!=='dairy')h+='<div class="row"><span>Сейчас даёт</span><span>'+Object.keys(b.prod).map(k=>'+'+(b.prod[k]*prodMult(p)).toFixed(1)+' '+GOODS[k].n.toLowerCase()).join(', ')+' в день</span></div>';
+      if(b.multi&&p.bld.built){const m=prodMult(p);h+='<div class="sec">Что делать в первую очередь</div><p class="mini" style="margin:0 0 6px">Сначала идёт самый выгодный товар, на который есть всё сырьё. Остаток мощности уходит на следующий.</p>'+recipes(p).concat(b.multi.filter(r=>r.req&&!(p.bld.ups&&p.bld.ups[r.req]))).map((r,ri)=>{const off=r.req&&!(p.bld.ups&&p.bld.ups[r.req]);return '<div class="row"'+(off?' style="opacity:.45"':'')+'><span>'+Object.keys(r.ins).map(k=>(r.ins[k]*m).toFixed(1)+' '+GOODS[k].n.toLowerCase()+' ('+G.inv[k]+')').join(' + ')+'</span><span>→ '+Object.keys(r.o).map(o=>(r.o[o]*m).toFixed(1)+' '+GOODS[o].n.toLowerCase()).join(' + ')+(off?' · нужно улучшение':' · выгода '+(rProfit(r)>=0?'+':'')+fmt(rProfit(r)*m)+' ₽')+'</span></div>'}).join('')}
+      if(b.conv&&!b.multi&&p.bld.built)h+='<div class="row"><span>Сейчас даёт</span><span>+'+(b.conv.out*prodMult(p)).toFixed(1)+' '+GOODS[b.conv.o].n.toLowerCase()+' из '+(b.conv.in*prodMult(p)).toFixed(1)+' '+GOODS[b.conv.i].n.toLowerCase()+'</span></div>';
+      if(b.sell&&p.bld.built){const mk=p.bld.markup||1.6;h+='<div class="row"><span>Покупателей в день</span><span>'+shopCap(p)+'</span></div><div class="sec">Наценка</div><p class="mini" style="margin:0 0 6px">Ниже наценка: больше покупателей и соперники теряют выручку. Выше: меньше покупателей, но дороже.</p><div style="display:flex;gap:4px">'+MARKUPS.map(m=>'<button class="btn'+(m===mk?' pri':'')+'" style="flex:1;min-height:36px;padding:4px 2px;text-align:center" data-mk="'+m+'">+'+Math.round((m-1)*100)+'%<small>×'+Math.pow(1.6/m,1.5).toFixed(2)+'</small></button>').join('')+'</div>'}
+      h+='<div class="sec">Действия</div><button class="btn" id="demo">Снести здание · вернуть '+fmt(costOf(p.bld.type)*0.3)+' ₽</button>'}}
+  else{const ri=+p.owner[1],r=G.rivals[ri],v=plotValue(p);h+='<p>Владелец: <b style="color:'+r.c+'">'+esc(r.n)+'</b>'+(r.frozen?' (дело стоит ещё '+r.frozen+' дн.)':'')+'. Денег у него около '+fmt(Math.max(0,r.money))+' ₽.'+(p.pressure?' <b style="color:#ff9a6a">На него надавили.</b>':'')+'</p>';
+    const key=isKey(p);h+='<div class="sec">Выкупить участок</div><p class="mini" style="margin:0 0 6px">Оценка с учётом дохода: '+fmt(v)+' ₽.'+(key?' <b style="color:#ff9a6a">Это его лучший участок: продаст, только если разорён и запуган.</b>':'')+(r.money>3000?' Он богат и не спешит продавать.':'')+'</p><div style="display:flex;gap:5px">'+[1.2,1.6,2.0].map(k=>'<button class="btn" style="flex:1;min-height:34px;padding:4px 6px" data-offer="'+k+'"'+(G.money<v*k||(p.noDeal||0)>G.day?' disabled':'')+'>'+fmt(v*k)+' ₽<small>шанс '+Math.round(buyChance(p,k)*100)+'%</small></button>').join('')+'</div>'+((p.noDeal||0)>G.day?'<p class="mini">Снова можно предложить на '+p.noDeal+'-й день.</p>':'');
+    const cd=(G.cool.raid||0)>G.day,ds=p.dossier;
+    h+='<div class="sec">Грязные методы</div><div class="grid">'+(G.gang.alive?'<button class="btn" id="press"'+(G.money<500||p.pressure?' disabled':'')+'><b>Надавить через банду</b> · 500 ₽<small>шанс выкупа +25%, подозрение +10, соперник злится</small></button>':'')+
+      (!ds?'<button class="btn" id="dossier"'+(G.money<400||cd?' disabled':'')+'><b>Рейдерский захват, шаг 1: компромат</b> · 400 ₽<small>сыщик работает 4 дня, подозрение +5'+(cd?' · новое дело с '+G.cool.raid+'-го дня':'')+'</small></button>'
+       :'<button class="btn" id="raid"'+(G.money<700||ds.ready>G.day?' disabled':'')+'><b>Шаг 2: подать в суд</b> · 700 ₽<small>'+(ds.ready>G.day?'компромат будет готов на '+ds.ready+'-й день':'шанс '+Math.round(raidChance(p)*100)+'%; провал: встречный иск 600 ₽ и подозрение +22')+'</small></button>')+'</div>'}  el.innerHTML=h;
+  const bb=$('#buy');if(bb)bb.onclick=()=>{const pr=salePrice(p);if(G.money<pr)return;winPlot(p,pr,'Куплен участок ('+RINGN[p.ring]+(p.bld?', со зданием':'')+').')};
+  el.querySelectorAll('[data-offer]').forEach(x=>x.onclick=()=>offerBuy(p,+x.dataset.offer));const pz=$('#press');if(pz)pz.onclick=()=>pressure(p);const rd=$('#raid');if(rd)rd.onclick=()=>raid(p);const dsb=$('#dossier');if(dsb)dsb.onclick=()=>dossier(p);
+  el.querySelectorAll('[data-mk]').forEach(x=>x.onclick=()=>{p.bld.markup=+x.dataset.mk;renderAll()});
+  el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const t=b.dataset.b,c=costOf(t);if(G.money<c)return;spend(c);p.bld=newBld(t,false);redrawPlot(p);log('Заложено: '+BT[t].n+'. Будет готово завтра.');renderAll()});
+  const sp2=$('#sellp');if(sp2)sp2.onclick=()=>{earn(Math.round(plotPrice(p)*0.7));p.owner='none';redrawPlot(p);renderAll()};
+  el.querySelectorAll('[data-up]').forEach(x=>x.onclick=()=>{const k=x.dataset.up,u=FUP[k],nl=upLv(p.bld,k)+1;if(nl>4)return;const cost=u.lv[nl].cost;if(G.money<cost)return;spend(cost);p.bld.up[k]=nl;redrawPlot(p);log(u.n+': уровень «'+TIER[nl].n+'».');renderAll()});
+  el.querySelectorAll('[data-sup]').forEach(x=>x.onclick=()=>stepSlot(p,x.dataset.sup,1));
+  el.querySelectorAll('[data-sdn]').forEach(x=>x.onclick=()=>stepSlot(p,x.dataset.sdn,-1));
+  el.querySelectorAll('[data-tg]').forEach(x=>x.onchange=()=>{p.bld[x.dataset.tg]=x.checked});
+  el.querySelectorAll('[data-bup]').forEach(x=>x.onclick=()=>{const L=p.bld.type==='dairy'?DAIRY_EQ[p.bld.herd||'milk']:BUP[p.bld.type];const u=L.find(q=>q.id===x.dataset.bup);if(G.money<u.cost)return;spend(u.cost);p.bld.ups[u.id]=true;log(u.n+': установлено.');renderAll()});
+  el.querySelectorAll('[data-herd]').forEach(x=>x.onclick=()=>{const k=x.dataset.herd;if(k===(p.bld.herd||'milk')||G.money<300)return;spend(300);p.bld.herd=k;log('Коровник переведён: '+HERD[k].n.toLowerCase()+'. Оборудование другого стада не используется.');renderAll()});
+  const brd=el.querySelector('[data-breed]');if(brd)brd.onclick=()=>{const n=(p.bld.breed||0)+1;if(G.money<BREED[n].cost)return;spend(BREED[n].cost);p.bld.breed=n;log(BREED[n].n+' в коровнике.');renderAll()};
+  const dm=$('#demo');if(dm)dm.onclick=()=>{G.money+=Math.round(costOf(p.bld.type)*0.3);p.bld=null;redrawPlot(p);renderAll()};
+}
+function bindActs(fac){$('#panel').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=ACTIONS[fac].find(x=>x.id===b.dataset.a);doAction(fac,a,b.dataset.r!==undefined?+b.dataset.r:undefined)})}
+function renderAll(){if(!G)return;renderTop();renderReps();renderInv();renderPanel();renderLog()}
+function gameOver(win,title,txt){G.over=true;try{localStorage.removeItem(SAVE_KEY)}catch(e){}mq.length=0;modalOpen=true;const c=$('#mcard');
+  c.innerHTML='<h2 style="color:'+(win?'var(--gold)':'#ff8a7a')+'">'+(win?'Победа: ':'')+esc(title)+'</h2><p>'+esc(txt)+'</p><div class="row"><span>Дней в игре</span><b>'+G.day+'</b></div><div class="row"><span>Заработано</span><b>'+fmt(G.stats.earned)+'</b></div><div class="row"><span>Уплачено налогов</span><b>'+fmt(G.stats.taxPaid)+'</b></div><div class="row"><span>Потеряно от бандитов</span><b>'+fmt(G.stats.robbed)+'</b></div><div class="choices"><button class="btn pri" id="again">Сыграть ещё раз</button></div>';
+  $('#modal').classList.remove('hide');$('#again').onclick=()=>{$('#modal').classList.add('hide');modalOpen=false;$('#start').classList.remove('hide')}}
+
+// метки над особыми зданиями
+const labelsEl=$('#labels');const LBL=[{t:'Полиция',c:'var(--pol)',p:[-S,7,0]},{t:'Налоговая',c:'var(--tax)',p:[S,8,0]},{t:'Рынок',c:'var(--gold)',p:[0,5,0]},{t:'Логово банды',c:'var(--ban)',p:[HX,6,HX]}];
+LBL.forEach(l=>{l.el=document.createElement('div');l.el.className='lbl';l.el.style.color=l.c;l.el.textContent=l.t;labelsEl.appendChild(l.el);l.v=new THREE.Vector3(...l.p)});
+
+// старт
+$('#paths').innerHTML=Object.keys(PATHS).map(k=>'<button class="path" data-p="'+k+'">'+PATHS[k].svg+'<h3>'+PATHS[k].n+'</h3><p>'+PATHS[k].d+'</p></button>').join('');
+const SAVE_KEY='olkhovsk_save_v1';const SKIP=['g','pick','i','j','x','z','idx','ring','dist'];
+function saveGame(){if(!G||G.over)return;try{const pl=plots.map(p=>{const o={};for(const k in p)if(!SKIP.includes(k))o[k]=p[k];return o});localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,G:Object.assign({},G,{sel:null}),pl,logs:logs.slice()}))}catch(e){}}
+function getSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1&&d.G?d:null}catch(e){return null}}
+function loadGame(d){$('#start').classList.add('hide');mq.length=0;modalOpen=false;$('#modal').classList.add('hide');newGame(d.G.path);Object.assign(G,d.G);G.paused=false;G.over=false;
+  d.pl.forEach((o,i)=>{if(plots[i])Object.assign(plots[i],o)});for(const p of plots)redrawPlot(p);logs.length=0;(d.logs||[]).forEach(x=>logs.push(x));
+  hideout.visible=!!G.gang.alive;ruins.visible=!G.gang.alive;if(typeof assignMachines==='function')assignMachines();select(null);renderAll();toast('Игра загружена: день '+G.day)}
+addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});addEventListener('pagehide',saveGame);setInterval(saveGame,20000);
+(function(){const d=getSave();if(!d)return;$('#cont').innerHTML='<button class="btn pri" id="contb" style="width:100%;margin:10px 0 0;min-height:52px"><b>Продолжить игру</b><small>'+PATHS[d.G.path].n+', день '+d.G.day+', '+fmt(d.G.money)+' ₽. Новая игра ниже сотрёт сохранение.</small></button>';$('#contb').onclick=()=>loadGame(d)})();
+$('#paths').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('#start').classList.add('hide');mq.length=0;modalOpen=false;$('#modal').classList.add('hide');hideout.visible=true;ruins.visible=false;newGame(b.dataset.p)});
+
+/* ================= ЦИКЛ ================= */
+let last=performance.now(),uiT=0,smT=0;
+const tmpC2=new THREE.Color(),tmpC3=new THREE.Color(),tmpV=new THREE.Vector3();const fLbl={};let flT=0;
+function cropRateSafe(p){try{return cropRate(p)}catch(e){return 0}}
+function vehicle(k){const g=new THREE.Group();g.userData.k=k;
+  if(k==='combine'){bx(g,1.6,1.3,2.6,'#3f8a3a',0,0.5,0);bx(g,1.1,1,1,'#cfe3ea',0,1.8,0.5);bx(g,2.8,0.5,0.7,'#d8b040',0,0.3,1.7);for(const[a,b,r]of[[-0.8,0.6,0.55],[0.8,0.6,0.55],[-0.8,-0.8,0.35],[0.8,-0.8,0.35]]){const w=mk(new THREE.CylinderGeometry(r,r,0.3,10),'#222',a,r,b);w.rotation.z=Math.PI/2;g.add(w)}bx(g,0.2,0.2,1.4,'#3f8a3a',0.7,1.6,-0.8)}
+  else{bx(g,0.9,0.6,1.5,'#c0392b',0,0.45,0.2);bx(g,0.8,0.8,0.7,'#d8e6ea',0,1.05,-0.2);for(const[a,b,r]of[[-0.55,-0.3,0.5],[0.55,-0.3,0.5],[-0.5,0.7,0.3],[0.5,0.7,0.3]]){const w=mk(new THREE.CylinderGeometry(r,r,0.25,10),'#222',a,r,b);w.rotation.z=Math.PI/2;g.add(w)}
+    if(k==='seeder'){bx(g,2.4,0.5,0.6,'#e0a030',0,0.15,-1.4);for(let i=0;i<4;i++)cy(g,0.15,0.15,0.4,'#666',-0.9+i*0.6,0.5,-1.4,6)}
+    else{cy(g,0.4,0.4,0.9,'#e8e8e8',0,0.5,-1.1,10);bx(g,3.2,0.08,0.08,'#888',0,0.7,-1.6)}}
+  g.scale.setScalar(0.85);return g}
+const skyDay=new THREE.Color('#9fd0ef'),skyEve=new THREE.Color('#e8a070'),skyNight=new THREE.Color('#1c2440'),tmpC=new THREE.Color();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+  // камера
+  const ps=cam.dist*0.9*dt;const fwx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
+  if(keys.KeyW||keys.ArrowUp){cam.x+=fwx*ps;cam.z+=fz*ps}if(keys.KeyS||keys.ArrowDown){cam.x-=fwx*ps;cam.z-=fz*ps}
+  if(keys.KeyD||keys.ArrowRight){cam.x+=rx*ps;cam.z+=rz*ps}if(keys.KeyA||keys.ArrowLeft){cam.x-=rx*ps;cam.z-=rz*ps}
+  if(keys.KeyQ)cam.yaw+=1.5*dt;if(keys.KeyE)cam.yaw-=1.5*dt;
+  cam.x=clamp(cam.x,-115,115);cam.z=clamp(cam.z,-115,115);placeCam();
+  // время
+  if(G&&!G.over&&!G.paused&&!modalOpen){cropTick(dt*G.speed/DAY_SEC);G.t+=dt*G.speed/DAY_SEC;if(G.t>=1){G.t=0;endDay()}uiT+=dt;if(uiT>0.5){uiT=0;renderTop()}}
+  const t=G?G.t:0.3;
+  // свет дня
+  const ang=(0.08+t*0.84)*Math.PI;sun.position.set(Math.cos(ang)*90,Math.sin(ang)*90+8,40);
+  const dusk=clamp((t-0.72)/0.28,0,1),dawn=clamp((0.12-t)/0.12,0,1),night=Math.max(dusk*dusk,dawn*0.7);
+  tmpC.copy(skyDay).lerp(skyEve,clamp((t-0.6)/0.2,0,1)*(1-dusk)).lerp(skyNight,night);scene.background.copy(tmpC);scene.fog.color.copy(tmpC);
+  sun.intensity=0.95*(1-night*0.8);hemi.intensity=0.7*(1-night*0.55);winMat.emissiveIntensity=night>0.15?Math.min(1,night*1.6):0;
+  // люди
+  const ws=G&&!G.paused&&!modalOpen?G.speed:0.0;
+  people.forEach((w,i)=>{moveAlong(w,dt*ws,w.off);w.g.visible=!(night>0.6&&i%2)});
+  moveAlong(carW,dt*(ws||0)*(raidT>0?1.8:1),-0.9);car.position.copy(carW.g?carW.g.position:car.position);
+  if(raidT>0){raidT-=dt;siren.material.color.setHex(Math.floor(now/150)%2?0xff3333:0x3f8cff)}else siren.material.color.setHex(0x3f8cff);
+  const gs=G?G.gang:{str:50,alive:true};
+  bandits.forEach((b,i)=>{b.g.visible=gs.alive&&i<Math.ceil(gs.str/20);b.ang+=b.sp*dt*(ws?1:0.3);b.g.position.set(HX+Math.cos(b.ang)*b.r,0.1,HX+Math.sin(b.ang)*b.r);b.g.rotation.y=-b.ang})
+  if(hideout.userData.fire){const al=gs.alive;hideout.userData.fire.visible=al;if(hideout.userData.light)hideout.userData.light.visible=al;if(al)hideout.userData.fire.scale.y=0.85+0.25*Math.sin(now/120)}
+  // эффекты
+  smT+=dt;if(smT>0.35){smT=0;if(G)for(const p of plots){if(p.g.userData.smoke&&p.bld&&p.bld.built&&!p.bld.dis){const s=p.g.userData.smoke;smokeAt(p.x+s[0],s[1],p.z+s[2])}if(p.bld&&p.bld.dis)smokeAt(p.x+R(-2,2),2,p.z+R(-2,2),0x444444)}
+    if(gs.alive)smokeAt(HX+3,1.2,HX+3,0x777777)}
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.m.position.x+=f.v[0]*dt;f.m.position.y+=f.v[1]*dt;f.m.position.z+=f.v[2]*dt;if(f.grow)f.m.scale.multiplyScalar(1+dt*0.6);
+    f.m.material.opacity=Math.max(0,(f.grow?0.6:1)*(1-f.t/f.life));if(f.t>=f.life){scene.remove(f.m);f.m.geometry.dispose();f.m.material.dispose();fx.splice(i,1)}}
+  // поля, техника, мельницы
+  if(G){const cBrown=tmpC2.set('#5a3d22');for(const p of plots){const ud=p.g.userData;if(ud.spin)ud.spin.rotation.z-=dt*(ws?0.8:0.15);
+    if(!ud.crop)continue;const mine2=p.owner==='player'&&p.bld&&p.bld.crop&&p.bld.built;let st=2,q=1;
+    if(mine2){const c=p.bld.crop;st=c.stage;q=clamp(c.prog,0,1)}
+    const rows=ud.crop.rows;const field=rows[0].isMesh;
+    rows.forEach((r,k)=>{let sc=1;if(st===0)sc=0.06+0.06*(k<q*rows.length?1:0);else if(st===1)sc=0.15+0.85*q;else sc=(k<Math.floor(q*rows.length)&&mine2)?0.08:1;
+      if(field)r.scale.y=sc;else r.scale.set(1,Math.max(0.2,sc),1)});
+    if(st===0)ud.crop.m.color.copy(cBrown);else if(st===1)ud.crop.m.color.set('#5fae3c').lerp(tmpC3.set(ud.crop.ripe),field?clamp((q-0.6)/0.4,0,1):q);else ud.crop.m.color.set(ud.crop.ripe);
+    const a=mine2&&G.assign[p.idx];const want=a&&a.stage===st?a.veh:null;
+    if(p.veh&&p.veh.userData.k!==want){p.g.remove(p.veh);p.veh=null}
+    if(want&&!p.veh){p.veh=vehicle(want);p.g.add(p.veh)}
+    if(p.veh){const u=(now/1000)*0.18*(ws||0.3)+p.idx*0.37;const lane=Math.floor(u)%6,fr=u%1,dir=lane%2===0;p.veh.position.set(dir?-3.6+fr*7.2:3.6-fr*7.2,0.2,-3.6+lane*1.45);p.veh.rotation.y=dir?Math.PI/2:-Math.PI/2}}}
+  for(const p of plots)if(p.g.userData.lamp)p.g.userData.lamp.material.color.setHex(raidT>0&&Math.floor(now/200)%2?0xff3333:0x3f8cff);
+  renderer.render(scene,camera);
+  // метки
+  // ярлыки бонусов над своими полями
+  flT+=dt;const showF=G&&cam.dist<95;
+  for(const k in fLbl){const p=plots[k];if(!showF||!p||p.owner!=='player'||!p.bld||!p.bld.crop||!p.bld.built){fLbl[k].remove();delete fLbl[k]}}
+  if(showF)for(const p of plots){if(p.owner!=='player'||!p.bld||!p.bld.crop||!p.bld.built)continue;let el=fLbl[p.idx];if(!el){el=fLbl[p.idx]=document.createElement('div');el.className='flbl';labelsEl.appendChild(el);el.dataset.k=''}
+    if(flT>0.5||!el.dataset.k){const st=fieldStats(p),c=p.bld.crop;const html=['П','Р','У'].map((n,i)=>{const best=st.src[i].reduce((m,id)=>Math.max(m,id==='irr'?upLv(p.bld,'irr'):MACH[id].tier),0);return '<span class="'+(i===c.stage?'now':'')+'" style="--tc:'+(best?TIER[best].c:'#5a5048')+'">'+n+' '+(st.red[i]?'−'+Math.round(st.red[i]*100)+'%':'0%')+'</span>'}).join('')+'<span style="--tc:#6dbb4a">+'+Math.round((st.mult-1)*100)+'%</span>';if(el.dataset.k!==html){el.innerHTML=html;el.dataset.k=html}}
+    tmpV.set(p.x,3.2,p.z).project(camera);if(tmpV.z>1){el.style.display='none';continue}el.style.display='flex';el.style.left=((tmpV.x+1)/2*innerWidth)+'px';el.style.top=((1-tmpV.y)/2*innerHeight)+'px'}
+  if(flT>0.5)flT=0;
+  for(const l of LBL){if(l.t==='Логово банды'&&!gs.alive){l.el.style.display='none';continue}const v=l.v.clone().project(camera);if(v.z>1){l.el.style.display='none';continue}l.el.style.display='block';l.el.style.left=((v.x+1)/2*innerWidth)+'px';l.el.style.top=((1-v.y)/2*innerHeight)+'px'}
+  requestAnimationFrame(frame)}
+// машина: используем объект-носитель позиции
+carW.g=car;
+// предпросмотр города до старта
+G=null;
+(function preview(){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const ch=LAYOUT[j][i];const kind=ch==='d'?'locked':ch==='h'?'house':ch==='P'?'police':ch==='T'?'tax':ch==='M'?'market':'empty';const p=makePlot(i,j,kind,kind==='empty'?'none':'town');
+  p.pick.material.color.set(plotBase(p));const inner=new THREE.Group();inner.position.y=0.2;p.g.add(inner);MODELS[kind](inner)}
+  RIVAL_START.forEach((l,ri)=>l.forEach(([i,j,t])=>{const p=plotAt(i,j);while(p.g.children.length)p.g.remove(p.g.children[0]);const inner=new THREE.Group();inner.position.y=0.2;p.g.add(inner);MODELS[t](inner);flag(inner,RIVALS[ri].c);p.pick.material.color.set(RIVALS[ri].c)}))})();
+cam.yaw=0.6;cam.dist=95;
+requestAnimationFrame(frame);
+window.__sel=select;window.__tick=cropTick;window.__cam=cam;window.__game={get G(){return G},endDay:()=>endDay(),plots};
+}
+</script>
+</body>
+</html>
