@@ -1296,7 +1296,7 @@ function vehicle(k){const g=new THREE.Group();g.userData.k=k;
     if(k==='seeder'){bx(g,2.4,0.5,0.6,'#e0a030',0,0.15,-1.4);for(let i=0;i<4;i++)cy(g,0.15,0.15,0.4,'#666',-0.9+i*0.6,0.5,-1.4,6)}
     else{cy(g,0.4,0.4,0.9,'#e8e8e8',0,0.5,-1.1,10);bx(g,3.2,0.08,0.08,'#888',0,0.7,-1.6)}}
   g.scale.setScalar(0.85);return g}
-const skyDay=new THREE.Color('#9fd0ef'),skyEve=new THREE.Color('#e8a070'),skyNight=new THREE.Color('#1c2440'),tmpC=new THREE.Color();
+const skyDay=new THREE.Color('#9fd0ef'),skyEve=new THREE.Color('#e8a070'),skyNight=new THREE.Color('#33406a'),tmpC=new THREE.Color();
 const CLOUDS=[];{const cm=()=>new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.85});for(let k=0;k<9;k++){const c=new THREE.Group();const n=RI(3,6);for(let j=0;j<n;j++){const m=new THREE.Mesh(new THREE.SphereGeometry(R(3,6),8,6),cm());m.position.set(j*4.5-n*2,R(-1,1.5),R(-2,2));m.scale.y=0.55;c.add(m)}c.position.set(R(-260,260),R(150,175),R(-260,260));c.scale.setScalar(2.2);c.userData.sp=R(0,2.5);scene.add(c);CLOUDS.push(c)}}
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
   // камера
@@ -1315,7 +1315,7 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
   skyDome.position.copy(camera.position);sunDisc.position.set(camera.position.x+Math.cos(ang)*520,Math.sin(ang)*420-20,camera.position.z+230);
   const dusk=clamp((t-0.72)/0.28,0,1),dawn=clamp((0.12-t)/0.12,0,1),night=Math.max(dusk*dusk,dawn*0.7);
   tmpC.copy(skyDay).lerp(skyEve,clamp((t-0.6)/0.2,0,1)*(1-dusk)).lerp(skyNight,night);scene.background.copy(tmpC);scene.fog.color.copy(tmpC);
-  sun.intensity=0.85*(1-night*0.8);hemi.intensity=0.5*(1-night*0.55);winMat.emissiveIntensity=night>0.15?Math.min(1,night*1.6):0;skyU.bot.value.copy(tmpC);skyU.top.value.copy(tmpC).multiplyScalar(0.62).lerp(tmpC3.set('#2f7fd0'),0.35*(1-night));sunDisc.visible=night<0.5;sunDisc.material.color.set(t>0.62?'#ffb070':'#fff2c8');if(window.__bulbM)window.__bulbM.color.setHex(night>0.25?0xffd27a:0x8a8a80);if(window.__boat){window.__boat.position.y=0.1+Math.sin(now/700)*0.06;window.__boat.rotation.z=Math.sin(now/900)*0.05}
+  sun.intensity=0.85*(1-night*0.5);hemi.intensity=0.5*(1-night*0.1);sun.color.setHex(0xfff0d6).lerp(tmpC3.set('#b8c8ff'),night);hemi.color.setHex(0xeaf4ff).lerp(tmpC3.set('#c8d4ff'),night);winMat.emissiveIntensity=night>0.15?Math.min(1,night*1.6):0;skyU.bot.value.copy(tmpC);skyU.top.value.copy(tmpC).multiplyScalar(0.62).lerp(tmpC3.set('#2f7fd0'),0.35*(1-night));sunDisc.visible=night<0.5;sunDisc.material.color.set(t>0.62?'#ffb070':'#fff2c8');if(window.__bulbM)window.__bulbM.color.setHex(night>0.25?0xffd27a:0x8a8a80);if(window.__boat){window.__boat.position.y=0.1+Math.sin(now/700)*0.06;window.__boat.rotation.z=Math.sin(now/900)*0.05}
   // люди
   const ws=G&&!G.paused&&!modalOpen?G.speed:0.0;
   people.forEach((w,i)=>{moveAlong(w,dt*ws,w.off);const wm=w.g.userData.w;if(wm){if(w.g.visible){wm.userData.mx.update(dt*(ws?Math.min(ws,2):1));play(wm,ws?'walk':'idle')}}else if(ws){w.g.position.y=0.1+Math.abs(Math.sin(now/110+i))*0.12;w.g.rotation.z=Math.sin(now/110+i)*0.06}w.g.visible=!(night>0.6&&i%2)});
