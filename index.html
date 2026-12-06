@@ -203,7 +203,7 @@ const $=s=>document.querySelector(s);
 const R=(a,b)=>a+Math.random()*(b-a);
 const RI=(a,b)=>Math.floor(R(a,b+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const MOB=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<900)||typeof window.App!=='undefined'||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||/[?&]mob/.test(location.search);if(MOB)document.body.classList.add('mob');
+const MOB=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<900)||(typeof window.App!=='undefined'&&!window.App.desktop)||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||/[?&]mob/.test(location.search);if(MOB)document.body.classList.add('mob');
 function syncDock(){const c=document.body.classList;$('#dkPanel').classList.toggle('on',c.contains('panelOpen'));$('#dkInv').classList.toggle('on',c.contains('invOpen'));$('#dkReps').classList.toggle('on',c.contains('repsOpen'))}
 function dockTog(cls){const c=document.body.classList;let on=!c.contains(cls);if(cls==='panelOpen'&&!on&&typeof G!=='undefined'&&G&&G.sel!=null)on=true;c.remove('panelOpen','invOpen','repsOpen');if(on)c.add(cls);if(cls==='panelOpen'&&on&&typeof G!=='undefined'&&G){select(null);c.add('panelOpen')}syncDock()}
 document.querySelectorAll('#camb button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();keys[k]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}};const off=()=>{keys[k]=false};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);b.addEventListener('contextmenu',e=>e.preventDefault())});
