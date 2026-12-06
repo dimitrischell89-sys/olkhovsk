@@ -136,7 +136,7 @@ body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
 <div id="dock"><button id="dkPanel">Дело</button><button id="dkInv">Склад</button><button id="dkReps">Репутация</button></div>
 <div id="modal" class="ov hide"><div class="card pan" id="mcard"></div></div>
 <div id="start" class="ov"><div class="card pan">
-  <h1>Ольховск <small id="verS" style="font-size:14px;color:var(--dim);font-family:inherit;font-weight:400">версия 5.16</small></h1>
+  <h1>Ольховск <small id="verS" style="font-size:14px;color:var(--dim);font-family:inherit;font-weight:400">версия 5.17</small></h1>
   <p style="font-size:17px">Тихий городок, где у каждого свой интерес. Купите участки, поставьте дело и станьте самым богатым человеком в городе. Как вы этого добьётесь, решать вам: можно дружить с полицией и честно платить налоги, а можно обманывать налоговую, водить всех за нос и нанимать бандитов. Или объявить банде войну.</p>
   <p class="mini">Игра бесконечная: цели по состоянию растут (30 000, 75 000, 150 000…). Проигрыш: арест (подозрение 100) или банкротство.</p>
   <div id="cont"></div><div class="paths" id="paths"></div>
@@ -743,8 +743,9 @@ function curGoal(){return GOALS[G.goalIdx]||GOALS[GOALS.length-1]*Math.pow(2,G.g
 function plotPrice(p){return Math.round(PLOT_PRICE[p.ring]*(p.dist&&DIST[p.dist].cheap?DIST[p.dist].cheap:1)*(1+(G.day-1)*0.006))}
 function distBonus(p,cat){if(!p.dist)return 1;const d=DIST[p.dist];return d.cat===cat?1+d.b:1}
 const isLocked=p=>p.dist&&!(G&&G.open&&G.open[p.dist]);
-function netWorth(){let v=G.money;for(const p of mine()){v+=plotPrice(p)*0.8;if(p.bld)v+=(costOf(p.bld.type)+eqValue(p.bld)+upgValue(p.bld))*0.5}for(const k in G.inv)v+=G.inv[k]*G.price[k];return v}
-function rivalWorth(ri){if(G.rivals[ri].bankrupt)return 0;let v=G.rivals[ri].money;for(const p of plots)if(p.owner==='r'+ri){v+=plotPrice(p)*0.8;if(p.bld)v+=BT[p.bld.type].cost*0.5}return v}
+function licValue(n){let v=0;for(let k=FREE_PLOTS;k<n;k++)v+=licFee(k);return v}
+function netWorth(){let v=G.money;const m=mine();for(const p of m){v+=plotPrice(p);if(p.bld)v+=costOf(p.bld.type)+eqValue(p.bld)+upgValue(p.bld)}v+=licValue(m.length);for(const k in G.inv)v+=G.inv[k]*G.price[k];return v}
+function rivalWorth(ri){if(G.rivals[ri].bankrupt)return 0;const r=G.rivals[ri];let v=r.money,n=0;for(const p of plots)if(p.owner==='r'+ri){n++;v+=plotPrice(p);if(p.bld)v+=BT[p.bld.type].cost}for(let l=0;l<(r.lvl||0);l++)v+=600*(l+1);return v+licValue(n)}
 
 /* ================= ЭКОНОМИКА ================= */
 function prodMult(p){const b=BT[p.bld.type];let m=upgMult(p.bld)*distBonus(p,b.cat);if(isProf(b.cat))m*=1.5;
@@ -1272,7 +1273,7 @@ LBL.forEach(l=>{l.el=document.createElement('div');l.el.className='lbl';l.el.sty
 $('#paths').innerHTML='<p class="mini" style="grid-column:1/-1;margin:0">'+PATHS.farm.d+'. Выберите персонажа:</p>'+Object.keys(CHARS).map(k=>'<button class="path" data-p="farm" data-ch="'+k+'"><h3>'+CHARS[k].n+'</h3><p>'+CHARS[k].d+'</p><div class="stbs">'+stBars(CHARS[k].st)+'</div></button>').join('');
 const APK_INFO='https://raw.githubusercontent.com/dimitrischell89-sys/olkhovsk/main/version.json';let apkNew=null;
 const hasApp=()=>typeof window.App!=='undefined'&&window.App&&window.App.reload;
-const GAME_VER='5.16';
+const GAME_VER='5.17';
 function updHTML(){const vl='<p class="mini" style="margin:10px 0 0;text-align:center">Версия игры '+GAME_VER+'</p>';if(!hasApp())return vl;return vl+'<div class="sec">Обновление</div><button class="btn" id="updg"><b>Обновить игру</b><small>скачать свежую версию, прогресс сохранится</small></button>'+(apkNew?'<button class="btn pri" id="upda" style="margin-top:6px"><b>Новое приложение '+esc(apkNew.name||'')+'</b><small>скачать и установить поверх</small></button>':'')}
 function bindUpd(el){const a=el.querySelector('#updg');if(a)a.onclick=()=>{saveGame();toast('Обновляю…');window.App.reload()};const b=el.querySelector('#upda');if(b)b.onclick=()=>window.App.openUrl(apkNew.url)}
 if(hasApp()){fetch(APK_INFO+'?t='+Date.now()).then(r=>r.json()).then(j=>{if(j&&j.apk>window.App.version()){apkNew=j;toast('Вышло новое приложение: откройте «Дело» → Обновление');if(G&&G.sel==null)renderPanel()}}).catch(()=>{})}
