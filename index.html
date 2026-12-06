@@ -133,7 +133,7 @@ body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
 <div id="tip" class="pan"></div>
 <div id="toast"></div>
 <div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#f2b632" stroke-width="3"><rect x="20" y="6" width="24" height="40" rx="4"/><path d="M10 50a24 24 0 0 0 40 6"/><path d="M50 50v7h-7"/></svg><h2>Поверните телефон</h2><p class="mini">Игра работает в вертикальном режиме.</p></div>
-<div id="camb"><button data-k="ZoomIn" aria-label="Приблизить">+</button><button data-k="ZoomOut" aria-label="Отдалить">−</button><button data-k="KeyQ" aria-label="Повернуть влево">⟲</button><button data-k="KeyE" aria-label="Повернуть вправо">⟳</button></div>
+<div id="camb"><button data-k="ZoomIn" aria-label="Приблизить">+</button><button data-k="ZoomOut" aria-label="Отдалить">−</button><button data-k="KeyE" aria-label="Повернуть влево">⟲</button><button data-k="KeyQ" aria-label="Повернуть вправо">⟳</button></div>
 <div id="dock"><button id="dkPanel">Дело</button><button id="dkInv">Склад</button><button id="dkReps">Репутация</button></div>
 <div id="modal" class="ov hide"><div class="card pan" id="mcard"></div></div>
 <div id="start" class="ov"><div class="card pan">
@@ -837,7 +837,7 @@ cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);if(e.p
 cvs.addEventListener('pointercancel',e=>{tps.delete(e.pointerId);if(tps.size<2)pinch=null;drag=null});
 cvs.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'&&tps.has(e.pointerId)){tps.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&tps.size>=2){const n=pinchState();
-    cam.dist=clamp(cam.dist*pinch.d/Math.max(10,n.d),22,140);let da=n.ang-pinch.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;cam.pitch=clamp(cam.pitch+(n.my-pinch.my)*0.004,0.45,1.35);pinch=n;return}}
+    cam.dist=clamp(cam.dist*pinch.d/Math.max(10,n.d),22,140);let da=n.ang-pinch.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw+=da;cam.pitch=clamp(cam.pitch+(n.my-pinch.my)*0.004,0.45,1.35);pinch=n;return}}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>(drag.touch?12:4))drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
     if(drag.moved){if(drag.b===0){const k=cam.dist*0.0018;const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
         const mx=(rx*dx-fx*dy)*k,mz=(rz*dx-fz*dy)*k;cam.x-=mx;cam.z-=mz;if(drag.touch){const now=performance.now(),dtm=Math.max(8,now-drag.t)/1000;drag.t=now;panV.x=panV.x*0.5+(-mx/dtm)*0.5;panV.z=panV.z*0.5+(-mz/dtm)*0.5}}else{cam.yaw-=dx*0.006;cam.pitch=clamp(cam.pitch+dy*0.004,0.45,1.35)}}}
