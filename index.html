@@ -156,7 +156,7 @@ const RI=(a,b)=>Math.floor(R(a,b+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const MOB=matchMedia('(pointer:coarse)').matches||/[?&]mob/.test(location.search);if(MOB)document.body.classList.add('mob');
 function syncDock(){const c=document.body.classList;$('#dkPanel').classList.toggle('on',c.contains('panelOpen'));$('#dkInv').classList.toggle('on',c.contains('invOpen'));$('#dkReps').classList.toggle('on',c.contains('repsOpen'))}
-function dockTog(cls){const c=document.body.classList;const on=!c.contains(cls);c.remove('panelOpen','invOpen','repsOpen');if(on)c.add(cls);if(cls==='panelOpen'&&on&&typeof G!=='undefined'&&G){G.sel=null;renderPanel()}syncDock()}
+function dockTog(cls){const c=document.body.classList;let on=!c.contains(cls);if(cls==='panelOpen'&&!on&&typeof G!=='undefined'&&G&&G.sel!=null)on=true;c.remove('panelOpen','invOpen','repsOpen');if(on)c.add(cls);if(cls==='panelOpen'&&on&&typeof G!=='undefined'&&G){select(null);c.add('panelOpen')}syncDock()}
 $('#dkPanel').onclick=()=>dockTog('panelOpen');$('#dkInv').onclick=()=>dockTog('invOpen');$('#dkReps').onclick=()=>dockTog('repsOpen');
 if(MOB){const lk=()=>{try{const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;const go=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}};p&&p.then?p.then(go).catch(go):go()}catch(e){}};addEventListener('pointerdown',lk,{once:true})}
 if(MOB){const k=document.querySelector('.keys');if(k)k.innerHTML='<li>Касание: выбрать участок или здание</li><li>Провести пальцем: двигать карту</li><li>Два пальца: щипок для приближения, поворот для вращения, вверх-вниз для наклона</li><li>Кнопки внизу: ваше дело, склад, репутация</li>'}
@@ -927,9 +927,9 @@ function renderPanel0(){const el=$('#panel');const s=G.sel;let h='';
     h+=G.gang.alive?'<div class="grid">'+actionList('bandit')+'</div>':'<p>Здесь остались только угли.</p>';el.innerHTML=h;bindActs('bandit');return}
   if(typeof s!=='number'){h='<h2>Ваше дело</h2><div class="sub">Путь: '+PATHS[G.path].n+'</div>';
     const m=mine();h+=m.length?m.map(p=>'<div class="row"><span>'+(p.bld?BT[p.bld.type].n:'Пустой участок')+'</span><span class="mini">'+RINGN[p.ring]+(p.bld&&!p.bld.built?' · стройка':'')+(p.bld&&p.bld.dis?' · ремонт':'')+'</span></div>').join(''):'<p>У вас нет участков.</p>';
-    h+=tendersHTML();
+    h+=updHTML();h+=tendersHTML();
     h+='<div class="sec">Как играть</div><p class="mini">Покупайте участки (белые таблички) и стройте на них. Поля растут в три этапа: посев, созревание, уборка; технику и улучшения (медь, серебро, золото, алмаз) покупают для каждого поля отдельно. Над полем видно ускорение каждого этапа (П, Р, У) и бонус к урожаю. Мельницы, цеха, лавки и коровники можно улучшать. Зерно можно продать оптом дёшево или смолоть на мельнице в муку, а из муки испечь хлеб. Что не влезает на склад, сразу уходит оптом: стройте склады и элеваторы. Лавки продают товар в розницу дороже. Нажмите на <b>полицию</b>, <b>налоговую</b> или <b>логово банды</b> в лесу, чтобы договариваться с ними.</p>';
-    el.innerHTML=h;bindTenders(el);return}
+    el.innerHTML=h;bindTenders(el);bindUpd(el);return}
   const p=plots[s];
   if(p.kind==='police'||p.kind==='tax'){const fac=p.kind;h='<h2>'+(fac==='police'?'Полицейский участок':'Налоговая инспекция')+'</h2><div class="sub">'+(fac==='police'?'Капитан Лукин и участковый Сомов. Хорошие отношения снижают подозрение и помогают против банды.':'Раз в две недели вы подаёте декларацию. Хорошая репутация снижает риск проверок.')+'</div><div class="grid">'+actionList(fac)+'</div>';el.innerHTML=h;bindActs(fac);return}
   if(p.kind==='market'){h='<h2>Рынок</h2><div class="sub">Оптовые цены. Продажа большими партиями сбивает цену.</div>';
@@ -986,6 +986,11 @@ LBL.forEach(l=>{l.el=document.createElement('div');l.el.className='lbl';l.el.sty
 
 // старт
 $('#paths').innerHTML=Object.keys(PATHS).map(k=>'<button class="path" data-p="'+k+'">'+PATHS[k].svg+'<h3>'+PATHS[k].n+'</h3><p>'+PATHS[k].d+'</p></button>').join('');
+const APK_INFO='https://raw.githubusercontent.com/dimitrischell89-sys/olkhovsk/main/version.json';let apkNew=null;
+const hasApp=()=>typeof window.App!=='undefined'&&window.App&&window.App.reload;
+function updHTML(){if(!hasApp())return '';return '<div class="sec">Обновление</div><button class="btn" id="updg"><b>Обновить игру</b><small>скачать свежую версию, прогресс сохранится</small></button>'+(apkNew?'<button class="btn pri" id="upda" style="margin-top:6px"><b>Новое приложение '+esc(apkNew.name||'')+'</b><small>скачать и установить поверх</small></button>':'')}
+function bindUpd(el){const a=el.querySelector('#updg');if(a)a.onclick=()=>{saveGame();toast('Обновляю…');window.App.reload()};const b=el.querySelector('#upda');if(b)b.onclick=()=>window.App.openUrl(apkNew.url)}
+if(hasApp()){fetch(APK_INFO+'?t='+Date.now()).then(r=>r.json()).then(j=>{if(j&&j.apk>window.App.version()){apkNew=j;toast('Вышло новое приложение: откройте «Дело» → Обновление');if(G&&G.sel==null)renderPanel()}}).catch(()=>{})}
 const SAVE_KEY='olkhovsk_save_v1';const SKIP=['g','pick','i','j','x','z','idx','ring','dist'];
 function saveGame(){if(!G||G.over)return;try{const pl=plots.map(p=>{const o={};for(const k in p)if(!SKIP.includes(k))o[k]=p[k];return o});localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,G:Object.assign({},G,{sel:null}),pl,logs:logs.slice()}))}catch(e){}}
 function getSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1&&d.G?d:null}catch(e){return null}}
@@ -993,6 +998,7 @@ function loadGame(d){$('#start').classList.add('hide');mq.length=0;modalOpen=fal
   d.pl.forEach((o,i)=>{if(plots[i])Object.assign(plots[i],o)});for(const p of plots)redrawPlot(p);logs.length=0;(d.logs||[]).forEach(x=>logs.push(x));
   hideout.visible=!!G.gang.alive;ruins.visible=!G.gang.alive;if(typeof assignMachines==='function')assignMachines();select(null);renderAll();toast('Игра загружена: день '+G.day)}
 addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});addEventListener('pagehide',saveGame);setInterval(saveGame,20000);
+(function(){if(hasApp()){const c=$('#cont');c.insertAdjacentHTML('afterend','<button class="btn" id="updg0" style="width:100%;margin-top:8px"><b>Обновить игру</b><small>скачать свежую версию</small></button>');$('#updg0').onclick=()=>window.App.reload()}})();
 (function(){const d=getSave();if(!d)return;$('#cont').innerHTML='<button class="btn pri" id="contb" style="width:100%;margin:10px 0 0;min-height:52px"><b>Продолжить игру</b><small>'+PATHS[d.G.path].n+', день '+d.G.day+', '+fmt(d.G.money)+' ₽. Новая игра ниже сотрёт сохранение.</small></button>';$('#contb').onclick=()=>loadGame(d)})();
 $('#paths').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('#start').classList.add('hide');mq.length=0;modalOpen=false;$('#modal').classList.add('hide');hideout.visible=true;ruins.visible=false;newGame(b.dataset.p)});
 
