@@ -91,7 +91,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:900px){#reps{width:200px}#panel{width:280px}#log{display:none}.paths{grid-template-columns:1fr}.keys{columns:1}}
 @media(max-width:600px){#reps{top:auto;bottom:66px;width:170px;font-size:12px}#panel{top:auto;bottom:66px;left:190px;right:10px;width:auto;max-height:45%}}
 #c{touch-action:none}
-#dock{display:none}
+#dock,#camb{display:none}
+body.mob #camb{display:flex;flex-direction:column;gap:8px;position:fixed;right:8px;bottom:70px;z-index:5}
+#camb button{width:50px;height:50px;border-radius:14px;background:var(--pan);border:1px solid var(--line);color:var(--ink);font:700 24px Rubik,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);touch-action:none}
+#camb button:active{background:var(--gold);color:#241a08}
+body.mob.panelOpen #camb,body.mob.invOpen #camb{display:none}
 body.mob{font-size:13px;-webkit-tap-highlight-color:transparent;user-select:none}
 body.mob #top{top:4px;left:4px;right:4px;padding:4px 8px;gap:6px 10px;font-size:12px}
 body.mob #top .money{font-size:18px}body.mob #top .sp button{min-width:34px;height:32px}
@@ -129,6 +133,7 @@ body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
 <div id="tip" class="pan"></div>
 <div id="toast"></div>
 <div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#f2b632" stroke-width="3"><rect x="20" y="6" width="24" height="40" rx="4"/><path d="M10 50a24 24 0 0 0 40 6"/><path d="M50 50v7h-7"/></svg><h2>Поверните телефон</h2><p class="mini">Игра работает в вертикальном режиме.</p></div>
+<div id="camb"><button data-k="ZoomIn" aria-label="Приблизить">+</button><button data-k="ZoomOut" aria-label="Отдалить">−</button><button data-k="KeyQ" aria-label="Повернуть влево">⟲</button><button data-k="KeyE" aria-label="Повернуть вправо">⟳</button></div>
 <div id="dock"><button id="dkPanel">Дело</button><button id="dkInv">Склад</button><button id="dkReps">Репутация</button></div>
 <div id="modal" class="ov hide"><div class="card pan" id="mcard"></div></div>
 <div id="start" class="ov"><div class="card pan">
@@ -154,9 +159,10 @@ const $=s=>document.querySelector(s);
 const R=(a,b)=>a+Math.random()*(b-a);
 const RI=(a,b)=>Math.floor(R(a,b+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const MOB=matchMedia('(pointer:coarse)').matches||/[?&]mob/.test(location.search);if(MOB)document.body.classList.add('mob');
+const MOB=matchMedia('(pointer:coarse)').matches||matchMedia('(hover:none)').matches||(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<900)||typeof window.App!=='undefined'||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||/[?&]mob/.test(location.search);if(MOB)document.body.classList.add('mob');
 function syncDock(){const c=document.body.classList;$('#dkPanel').classList.toggle('on',c.contains('panelOpen'));$('#dkInv').classList.toggle('on',c.contains('invOpen'));$('#dkReps').classList.toggle('on',c.contains('repsOpen'))}
 function dockTog(cls){const c=document.body.classList;let on=!c.contains(cls);if(cls==='panelOpen'&&!on&&typeof G!=='undefined'&&G&&G.sel!=null)on=true;c.remove('panelOpen','invOpen','repsOpen');if(on)c.add(cls);if(cls==='panelOpen'&&on&&typeof G!=='undefined'&&G){select(null);c.add('panelOpen')}syncDock()}
+document.querySelectorAll('#camb button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();keys[k]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}};const off=()=>{keys[k]=false};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);b.addEventListener('contextmenu',e=>e.preventDefault())});
 $('#dkPanel').onclick=()=>dockTog('panelOpen');$('#dkInv').onclick=()=>dockTog('invOpen');$('#dkReps').onclick=()=>dockTog('repsOpen');
 if(MOB){const lk=()=>{try{const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;const go=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}};p&&p.then?p.then(go).catch(go):go()}catch(e){}};addEventListener('pointerdown',lk,{once:true})}
 if(MOB){const k=document.querySelector('.keys');if(k)k.innerHTML='<li>Касание: выбрать участок или здание</li><li>Провести пальцем: двигать карту</li><li>Два пальца: щипок для приближения, поворот для вращения, вверх-вниз для наклона</li><li>Кнопки внизу: ваше дело, склад, репутация</li>'}
@@ -822,21 +828,21 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]
   if(e.code==='Escape')select(null)});
 addEventListener('keyup',e=>keys[e.code]=false);
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
-let drag=null;
+let drag=null;const panV={x:0,z:0};
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
 const tps=new Map();let pinch=null;
 function pinchState(){const a=[...tps.values()];const dx=a[1].x-a[0].x,dy=a[1].y-a[0].y;return{d:Math.hypot(dx,dy),ang:Math.atan2(dy,dx),my:(a[0].y+a[1].y)/2}}
 cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);if(e.pointerType==='touch'){tps.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tps.size===2){drag=null;pinch=pinchState();return}if(tps.size>2)return}
-  drag={b:e.button,x:e.clientX,y:e.clientY,moved:false}});
+  drag={b:e.button,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false,touch:e.pointerType==='touch',t:performance.now()};panV.x=panV.z=0});
 cvs.addEventListener('pointercancel',e=>{tps.delete(e.pointerId);if(tps.size<2)pinch=null;drag=null});
 cvs.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'&&tps.has(e.pointerId)){tps.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&tps.size>=2){const n=pinchState();
     cam.dist=clamp(cam.dist*pinch.d/Math.max(10,n.d),22,140);let da=n.ang-pinch.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;cam.pitch=clamp(cam.pitch+(n.my-pinch.my)*0.004,0.45,1.35);pinch=n;return}}
-  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>(drag.touch?12:4))drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
     if(drag.moved){if(drag.b===0){const k=cam.dist*0.0018;const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
-        cam.x-=(rx*dx-fx*dy)*k;cam.z-=(rz*dx-fz*dy)*k}else{cam.yaw-=dx*0.006;cam.pitch=clamp(cam.pitch+dy*0.004,0.45,1.35)}}}
+        const mx=(rx*dx-fx*dy)*k,mz=(rz*dx-fz*dy)*k;cam.x-=mx;cam.z-=mz;if(drag.touch){const now=performance.now(),dtm=Math.max(8,now-drag.t)/1000;drag.t=now;panV.x=panV.x*0.5+(-mx/dtm)*0.5;panV.z=panV.z*0.5+(-mz/dtm)*0.5}}else{cam.yaw-=dx*0.006;cam.pitch=clamp(cam.pitch+dy*0.004,0.45,1.35)}}}
   if(e.pointerType!=='touch')hover(e)});
-cvs.addEventListener('pointerup',e=>{const wasPinch=!!pinch||tps.size>1;tps.delete(e.pointerId);if(tps.size<2)pinch=null;if(drag&&!drag.moved&&drag.b===0&&!wasPinch)clickAt(e);drag=null});
+cvs.addEventListener('pointerup',e=>{if(!(drag&&drag.touch&&drag.moved)||performance.now()-drag.t>80){panV.x=panV.z=0}const wasPinch=!!pinch||tps.size>1;if(wasPinch){panV.x=panV.z=0}tps.delete(e.pointerId);if(tps.size<2)pinch=null;if(drag&&!drag.moved&&drag.b===0&&!wasPinch)clickAt(e);drag=null});
 cvs.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clamp(cam.dist*(e.deltaY>0?1.1:0.9),22,140)},{passive:false});
 function pickAt(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
   const objs=[...plotPickers,...plots.map(p=>p.g),hideout];const h=ray.intersectObjects(objs,true);
@@ -1018,7 +1024,8 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
   const ps=cam.dist*0.9*dt;const fwx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
   if(keys.KeyW||keys.ArrowUp){cam.x+=fwx*ps;cam.z+=fz*ps}if(keys.KeyS||keys.ArrowDown){cam.x-=fwx*ps;cam.z-=fz*ps}
   if(keys.KeyD||keys.ArrowRight){cam.x+=rx*ps;cam.z+=rz*ps}if(keys.KeyA||keys.ArrowLeft){cam.x-=rx*ps;cam.z-=rz*ps}
-  if(keys.KeyQ)cam.yaw+=1.5*dt;if(keys.KeyE)cam.yaw-=1.5*dt;
+  if(keys.KeyQ)cam.yaw+=1.5*dt;if(keys.KeyE)cam.yaw-=1.5*dt;if(keys.ZoomIn)cam.dist=clamp(cam.dist*(1-1.3*dt),22,140);if(keys.ZoomOut)cam.dist=clamp(cam.dist*(1+1.3*dt),22,140);
+  if(!drag&&(Math.abs(panV.x)+Math.abs(panV.z)>0.5)){cam.x+=panV.x*dt;cam.z+=panV.z*dt;const f=Math.pow(0.04,dt);panV.x*=f;panV.z*=f}
   cam.x=clamp(cam.x,-115,115);cam.z=clamp(cam.z,-115,115);placeCam();
   // время
   if(G&&!G.over&&!G.paused&&!modalOpen){cropTick(dt*G.speed/DAY_SEC);G.t+=dt*G.speed/DAY_SEC;if(G.t>=1){G.t=0;endDay()}uiT+=dt;if(uiT>0.5){uiT=0;renderTop()}}
