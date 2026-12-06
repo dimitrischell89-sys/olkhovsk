@@ -136,7 +136,7 @@ body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
 <div id="dock"><button id="dkPanel">Дело</button><button id="dkInv">Склад</button><button id="dkReps">Репутация</button></div>
 <div id="modal" class="ov hide"><div class="card pan" id="mcard"></div></div>
 <div id="start" class="ov"><div class="card pan">
-  <h1>Ольховск <small id="verS" style="font-size:14px;color:var(--dim);font-family:inherit;font-weight:400">версия 5.15</small></h1>
+  <h1>Ольховск <small id="verS" style="font-size:14px;color:var(--dim);font-family:inherit;font-weight:400">версия 5.16</small></h1>
   <p style="font-size:17px">Тихий городок, где у каждого свой интерес. Купите участки, поставьте дело и станьте самым богатым человеком в городе. Как вы этого добьётесь, решать вам: можно дружить с полицией и честно платить налоги, а можно обманывать налоговую, водить всех за нос и нанимать бандитов. Или объявить банде войну.</p>
   <p class="mini">Игра бесконечная: цели по состоянию растут (30 000, 75 000, 150 000…). Проигрыш: арест (подозрение 100) или банкротство.</p>
   <div id="cont"></div><div class="paths" id="paths"></div>
@@ -857,7 +857,7 @@ function endDay(){statsDay();
   G.day++;
   tendersDay();
   const d=G.money-before;
-  log('День '+(G.day-1)+': '+(d>=0?'+':'')+fmt(d)+' монет'+(lines.length?' ('+lines.join(', ')+')':''));
+  log('День '+(G.day-1)+': '+(d>=0?'+':'')+fmt(d)+' ₽'+(lines.length?' ('+lines.join(', ')+')':''));
   // события
   if(G.audit&&G.day>=G.audit.day){const a=G.audit;G.audit=null;queue(auditEvent(a))}
   if(G.gang.alive&&!G.protect&&G.offended&&Math.random()<G.gang.str/100*0.14*(G.rep.police>30?0.6:1))rob('Бандиты наведались к вам ночью: вы отказались им платить.');
@@ -1272,7 +1272,7 @@ LBL.forEach(l=>{l.el=document.createElement('div');l.el.className='lbl';l.el.sty
 $('#paths').innerHTML='<p class="mini" style="grid-column:1/-1;margin:0">'+PATHS.farm.d+'. Выберите персонажа:</p>'+Object.keys(CHARS).map(k=>'<button class="path" data-p="farm" data-ch="'+k+'"><h3>'+CHARS[k].n+'</h3><p>'+CHARS[k].d+'</p><div class="stbs">'+stBars(CHARS[k].st)+'</div></button>').join('');
 const APK_INFO='https://raw.githubusercontent.com/dimitrischell89-sys/olkhovsk/main/version.json';let apkNew=null;
 const hasApp=()=>typeof window.App!=='undefined'&&window.App&&window.App.reload;
-const GAME_VER='5.15';
+const GAME_VER='5.16';
 function updHTML(){const vl='<p class="mini" style="margin:10px 0 0;text-align:center">Версия игры '+GAME_VER+'</p>';if(!hasApp())return vl;return vl+'<div class="sec">Обновление</div><button class="btn" id="updg"><b>Обновить игру</b><small>скачать свежую версию, прогресс сохранится</small></button>'+(apkNew?'<button class="btn pri" id="upda" style="margin-top:6px"><b>Новое приложение '+esc(apkNew.name||'')+'</b><small>скачать и установить поверх</small></button>':'')}
 function bindUpd(el){const a=el.querySelector('#updg');if(a)a.onclick=()=>{saveGame();toast('Обновляю…');window.App.reload()};const b=el.querySelector('#upda');if(b)b.onclick=()=>window.App.openUrl(apkNew.url)}
 if(hasApp()){fetch(APK_INFO+'?t='+Date.now()).then(r=>r.json()).then(j=>{if(j&&j.apk>window.App.version()){apkNew=j;toast('Вышло новое приложение: откройте «Дело» → Обновление');if(G&&G.sel==null)renderPanel()}}).catch(()=>{})}
