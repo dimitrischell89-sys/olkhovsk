@@ -109,13 +109,13 @@ body.mob #dock{display:flex;position:fixed;left:6px;bottom:6px;gap:6px;z-index:6
 .pcl{position:sticky;top:0;float:right;width:40px;height:40px;margin:-4px -4px 0 6px;border-radius:10px;background:#3a3128;border:1px solid var(--line);color:var(--ink);font:700 22px Rubik,system-ui,sans-serif;z-index:2}
 @media(orientation:landscape){body.mob.panelOpen #panel{top:50px;bottom:6px;right:6px;left:auto;width:min(46vw,380px);max-height:none}}
 @media(orientation:portrait){body.mob.panelOpen #panel{top:auto;bottom:62px;left:6px;right:6px;width:auto;max-height:55%}
-  body.mob #top .stat:not(:first-of-type){display:none}}
+  body.mob #top .riv{display:none}}
 body.mob .btn{min-height:44px}body.mob .sb{width:44px;height:44px}
 body.mob #toast{top:auto;bottom:64px}
 body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
 #rot{display:none;position:fixed;inset:0;z-index:50;background:#1a1612;color:var(--ink);align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px}
 #rot svg{width:84px;height:84px}
-@media(orientation:portrait){body.mob #rot{display:flex}}
+@media(orientation:landscape){body.mob #rot{display:flex}}
 </style>
 </head>
 <body>
@@ -128,7 +128,7 @@ body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
 <div id="inv" class="pan"></div>
 <div id="tip" class="pan"></div>
 <div id="toast"></div>
-<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#f2b632" stroke-width="3"><rect x="20" y="6" width="24" height="40" rx="4"/><path d="M10 50a24 24 0 0 0 40 6"/><path d="M50 50v7h-7"/></svg><h2>Поверните телефон</h2><p class="mini">Игра работает в горизонтальном режиме.</p></div>
+<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#f2b632" stroke-width="3"><rect x="20" y="6" width="24" height="40" rx="4"/><path d="M10 50a24 24 0 0 0 40 6"/><path d="M50 50v7h-7"/></svg><h2>Поверните телефон</h2><p class="mini">Игра работает в вертикальном режиме.</p></div>
 <div id="dock"><button id="dkPanel">Дело</button><button id="dkInv">Склад</button><button id="dkReps">Репутация</button></div>
 <div id="modal" class="ov hide"><div class="card pan" id="mcard"></div></div>
 <div id="start" class="ov"><div class="card pan">
@@ -158,7 +158,7 @@ const MOB=matchMedia('(pointer:coarse)').matches||/[?&]mob/.test(location.search
 function syncDock(){const c=document.body.classList;$('#dkPanel').classList.toggle('on',c.contains('panelOpen'));$('#dkInv').classList.toggle('on',c.contains('invOpen'));$('#dkReps').classList.toggle('on',c.contains('repsOpen'))}
 function dockTog(cls){const c=document.body.classList;const on=!c.contains(cls);c.remove('panelOpen','invOpen','repsOpen');if(on)c.add(cls);if(cls==='panelOpen'&&on&&typeof G!=='undefined'&&G){G.sel=null;renderPanel()}syncDock()}
 $('#dkPanel').onclick=()=>dockTog('panelOpen');$('#dkInv').onclick=()=>dockTog('invOpen');$('#dkReps').onclick=()=>dockTog('repsOpen');
-if(MOB){const lk=()=>{try{const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;const go=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};p&&p.then?p.then(go).catch(go):go()}catch(e){}};addEventListener('pointerdown',lk,{once:true})}
+if(MOB){const lk=()=>{try{const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;const go=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}};p&&p.then?p.then(go).catch(go):go()}catch(e){}};addEventListener('pointerdown',lk,{once:true})}
 if(MOB){const k=document.querySelector('.keys');if(k)k.innerHTML='<li>Касание: выбрать участок или здание</li><li>Провести пальцем: двигать карту</li><li>Два пальца: щипок для приближения, поворот для вращения, вверх-вниз для наклона</li><li>Кнопки внизу: ваше дело, склад, репутация</li>'}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=n=>Math.round(n).toLocaleString('ru-RU');
@@ -860,7 +860,7 @@ function clock(){const m=Math.floor((6+G.t*16)*60);return String(Math.floor(m/60
 function renderTop(){const nw=netWorth();
   $('#top').innerHTML='<span class="money">'+fmt(G.money)+' ₽</span><span class="stat">День <b>'+G.day+'</b>, '+clock()+'</span>'+
   '<span class="goal"><span class="mini">Состояние</span><span class="bar"><i style="width:'+clamp(nw/curGoal()*100,0,100)+'%"></i></span><b>'+fmt(nw)+'</b><span class="mini">/ '+fmt(curGoal())+'</span></span>'+
-  '<span class="stat">'+G.rivals.map((r,i)=>'<span style="color:'+r.c+'">●</span> '+esc(r.n.split(' ').pop())+' <b>'+fmt(rivalWorth(i))+'</b>').join(' &nbsp; ')+'</span>'+
+  '<span class="stat riv">'+G.rivals.map((r,i)=>'<span style="color:'+r.c+'">●</span> '+esc(r.n.split(' ').pop())+' <b>'+fmt(rivalWorth(i))+'</b>').join(' &nbsp; ')+'</span>'+
   ((G.tenders||[]).some(t=>t.state==='open'&&!t.bid||t.state==='won')?'<button class="btn" id="tbtn" style="min-height:32px;padding:4px 10px">Тендеры: '+(G.tenders||[]).filter(t=>t.state==='open'&&!t.bid||t.state==='won').length+'</button>':'')+'<span class="sp"><button data-s="0" class="'+(G.paused?'on':'')+'" title="Пауза (пробел)">❚❚</button><button data-s="1" class="'+(!G.paused&&G.speed===1?'on':'')+'">1×</button><button data-s="2" class="'+(!G.paused&&G.speed===2?'on':'')+'">2×</button><button data-s="4" class="'+(!G.paused&&G.speed===4?'on':'')+'">4×</button></span>';
   const tb=$('#tbtn');if(tb)tb.onclick=()=>select(null);$('#top').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=+b.dataset.s;if(!s)G.paused=!G.paused;else{G.speed=s;G.paused=false}renderTop()})}
 function repBar(n,v,c){const w=Math.abs(v)/2;return '<div class="rep"><div class="h"><span>'+n+'</span><b style="color:'+(v>=0?c:'#ff8a7a')+'">'+(v>0?'+':'')+Math.round(v)+'</b></div><div class="t"><i style="background:'+c+';left:'+(v>=0?50:50-w)+'%;width:'+w+'%"></i></div></div>'}
