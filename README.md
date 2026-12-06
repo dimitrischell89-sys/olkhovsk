@@ -1,5 +1,5 @@
 # Ольховск: свой интерес
 
-Браузерная 3D-стратегия про городок. Играть: https://dimitrischell89-sys.github.io/olkhovsk/
+Браузерная 3D-стратегия про городок.
 
-Android: [olkhovsk.apk](olkhovsk.apk)
+Android: [olkhovsk.apk](olkhovsk.apk). Приложение при запуске скачивает свежий index.html из этого репозитория, так что обновление игры = коммит в main.
