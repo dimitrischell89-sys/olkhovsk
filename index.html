@@ -632,7 +632,7 @@ function rivalsDay(){const pw=clamp(avgMarkup()/1.6,0.55,1.15);const myShops=myB
       log(r.n+' разорился! Его участки с постройками выставлены на продажу.');toast(r.n+' обанкротился. Его имущество продаётся.');return}
     if(G.day%6===ri*3){const emp=plots.filter(p=>p.owner==='none'&&p.kind==='empty'&&!isLocked(p)&&!p.bld);if(emp.length){const p=pick(emp);const t=p.ring===4?pick(['field','field','garden','dairy']):pick(r.like);const c=plotPrice(p)+BT[t].cost+licFee(own.length);
       if(r.money>c){r.money-=c;p.owner='r'+ri;p.bld={type:t,built:true,dis:0,up:{}};redrawPlot(p);log(r.n+' купил участок и открыл: '+BT[t].n.toLowerCase()+'.')}}}})}
-const FREE_PLOTS=4;function licFee(owned){if(owned<FREE_PLOTS)return 0;const k=owned-FREE_PLOTS+1;return Math.round((300*k+50*k*k)/50)*50}
+const FREE_PLOTS=4;function licFee(owned){if(owned<FREE_PLOTS)return 0;const k=owned-FREE_PLOTS+1;return Math.round((700*k+100*k*k)/50)*50}
 function salePrice(p){return plotPrice(p)+(p.bld?Math.round(BT[p.bld.type].cost*0.6):0)}
 /* ---- аукцион ---- */
 function bidStep(c){return Math.max(50,Math.round(c*0.08/10)*10)}
