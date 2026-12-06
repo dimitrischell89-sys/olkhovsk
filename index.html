@@ -113,6 +113,9 @@ body.mob #dock{display:flex;position:fixed;left:6px;bottom:6px;gap:6px;z-index:6
 body.mob .btn{min-height:44px}body.mob .sb{width:44px;height:44px}
 body.mob #toast{top:auto;bottom:64px}
 body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
+#rot{display:none;position:fixed;inset:0;z-index:50;background:#1a1612;color:var(--ink);align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px}
+#rot svg{width:84px;height:84px}
+@media(orientation:portrait){body.mob #rot{display:flex}}
 </style>
 </head>
 <body>
@@ -125,6 +128,7 @@ body.mob .card{padding:16px}body.mob #start h1{font-size:40px}
 <div id="inv" class="pan"></div>
 <div id="tip" class="pan"></div>
 <div id="toast"></div>
+<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#f2b632" stroke-width="3"><rect x="20" y="6" width="24" height="40" rx="4"/><path d="M10 50a24 24 0 0 0 40 6"/><path d="M50 50v7h-7"/></svg><h2>Поверните телефон</h2><p class="mini">Игра работает в горизонтальном режиме.</p></div>
 <div id="dock"><button id="dkPanel">Дело</button><button id="dkInv">Склад</button><button id="dkReps">Репутация</button></div>
 <div id="modal" class="ov hide"><div class="card pan" id="mcard"></div></div>
 <div id="start" class="ov"><div class="card pan">
@@ -154,6 +158,7 @@ const MOB=matchMedia('(pointer:coarse)').matches||/[?&]mob/.test(location.search
 function syncDock(){const c=document.body.classList;$('#dkPanel').classList.toggle('on',c.contains('panelOpen'));$('#dkInv').classList.toggle('on',c.contains('invOpen'));$('#dkReps').classList.toggle('on',c.contains('repsOpen'))}
 function dockTog(cls){const c=document.body.classList;const on=!c.contains(cls);c.remove('panelOpen','invOpen','repsOpen');if(on)c.add(cls);if(cls==='panelOpen'&&on&&typeof G!=='undefined'&&G){G.sel=null;renderPanel()}syncDock()}
 $('#dkPanel').onclick=()=>dockTog('panelOpen');$('#dkInv').onclick=()=>dockTog('invOpen');$('#dkReps').onclick=()=>dockTog('repsOpen');
+if(MOB){const lk=()=>{try{const d=document.documentElement;const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;const go=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};p&&p.then?p.then(go).catch(go):go()}catch(e){}};addEventListener('pointerdown',lk,{once:true})}
 if(MOB){const k=document.querySelector('.keys');if(k)k.innerHTML='<li>Касание: выбрать участок или здание</li><li>Провести пальцем: двигать карту</li><li>Два пальца: щипок для приближения, поворот для вращения, вверх-вниз для наклона</li><li>Кнопки внизу: ваше дело, склад, репутация</li>'}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=n=>Math.round(n).toLocaleString('ru-RU');
