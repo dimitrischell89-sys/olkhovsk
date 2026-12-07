@@ -221,7 +221,7 @@ body.mob #panel [data-b] small{display:-webkit-box;-webkit-box-orient:vertical;-
       <button class="mbtn" id="mSet"><b>Настройки</b></button>
       <button class="mbtn" id="mHelp"><b>Как играть</b></button>
     </div>
-    <div class="ver"><span id="verS">версия 5.60</span></div>
+    <div class="ver"><span id="verS">версия 5.61</span></div>
   </div>
   <div id="scrNew" class="scr" hidden>
     <div class="shdr"><button class="back" data-go="scrMain">←</button><h2>Выберите героя</h2></div>
@@ -1276,7 +1276,7 @@ function isKey(p){const ri=+p.owner[1];const own=plots.filter(q=>q.owner==='r'+r
 function buyChance(p,k){const r=G.rivals[+p.owner[1]];let ch=(k-1)*0.6-0.15+(r.money<800?0.25:0)+(r.frozen?0.15:0)+(p.pressure?0.25:0)-(r.money>3000?0.25:0)-r.anger*0.03-(p.guard||0)*0.08+(SV('cha')-2)*0.03;
   if(isKey(p)&&!(p.pressure&&r.money<800))ch=Math.min(ch,0.03);return clamp(ch,0.02,0.9)}
 function offerBuy(p,k){return statsWrap(()=>offerBuy0(p,k))}
-function offerBuy0(p,k){const ri=+p.owner[1],r=G.rivals[ri];const price=Math.round(plotValue(p)*k)+licFee(mine().length);if(G.money<price){toast('Не хватает денег');return}
+function offerBuy0(p,k){const ri=+p.owner[1],r=G.rivals[ri];const price=Math.round(plotValue(p)*k);if(G.money<price){toast('Не хватает денег');return}
   if((p.noDeal||0)>G.day){toast(r.n+' пока не хочет об этом говорить');return}
   if(Math.random()<buyChance(p,k)){spend(price);r.money+=price;p.owner='player';p.pressure=false;p.dossier=null;if(p.bld){const t=p.bld.type;p.bld=newBld(t,true)}redrawPlot(p);const m=r.n+' согласился продать участок за '+fmt(price)+' ₽.';log(m);toast(m)}
   else{p.noDeal=G.day+6;r.anger+=0.7;const m=r.n+' отказался продавать. Можно попробовать снова через 6 дней.';log(m);toast(m)}renderAll()}
@@ -1654,7 +1654,7 @@ function renderPanel0(){const el=$('#panel');const s=G.sel;let h='';
       if(b.sell&&p.bld.built){const mk=p.bld.markup||1.6;h+='<div class="row"><span>Покупателей в день</span><span>'+shopCap(p)+'</span></div><div class="sec">Наценка</div><p class="mini" style="margin:0 0 6px">Ниже наценка: больше покупателей и соперники теряют выручку. Выше: меньше покупателей, но дороже.</p><div style="display:flex;gap:4px">'+MARKUPS.map(m=>'<button class="btn'+(m===mk?' pri':'')+'" style="flex:1;min-height:36px;padding:4px 2px;text-align:center" data-mk="'+m+'">+'+Math.round((m-1)*100)+'%<small>×'+Math.pow(1.6/m,1.5).toFixed(2)+'</small></button>').join('')+'</div>'}
       h+='<div class="sec">Действия</div><button class="btn" id="demo">Снести здание · вернуть '+fmt(costOf(p.bld.type)*0.3)+' ₽</button>'}}
   else{const ri=+p.owner[1],r=G.rivals[ri],v=plotValue(p);h+='<p>Владелец: <b style="color:'+r.c+'">'+esc(r.n)+'</b>'+(r.frozen?' (дело стоит ещё '+r.frozen+' дн.)':'')+'. Денег у него около '+fmt(Math.max(0,r.money))+' ₽.'+(p.pressure?' <b style="color:#ff9a6a">На него надавили.</b>':'')+'</p>'+(p.bld&&p.bld.rl?'<p class="mini" style="margin:0 0 6px">Здание улучшено: '+tierTag(p.bld.rl)+' (доход +'+p.bld.rl*15+'%)</p>':'');
-    const key=isKey(p);h+='<div class="sec">Выкупить участок</div><p class="mini" style="margin:0 0 6px">Оценка с учётом дохода: '+fmt(v)+' ₽.'+(key?' <b style="color:#ff9a6a">Это его лучший участок: продаст, только если разорён и запуган.</b>':'')+(r.money>3000?' Он богат и не спешит продавать.':'')+(licFee(mine().length)?' В цену входит лицензия '+fmt(licFee(mine().length))+' ₽.':'')+'</p><div style="display:flex;gap:5px">'+[1.2,1.6,2.0].map(k=>'<button class="btn" style="flex:1;min-height:34px;padding:4px 6px" data-offer="'+k+'"'+(G.money<Math.round(v*k)+licFee(mine().length)||(p.noDeal||0)>G.day?' disabled':'')+'>'+fmt(Math.round(v*k)+licFee(mine().length))+' ₽<small>шанс '+Math.round(buyChance(p,k)*100)+'%</small></button>').join('')+'</div>'+((p.noDeal||0)>G.day?'<p class="mini">Снова можно предложить на '+p.noDeal+'-й день.</p>':'');
+    const key=isKey(p);h+='<div class="sec">Выкупить участок</div><p class="mini" style="margin:0 0 6px">Оценка с учётом дохода: '+fmt(v)+' ₽.'+(key?' <b style="color:#ff9a6a">Это его лучший участок: продаст, только если разорён и запуган.</b>':'')+(r.money>3000?' Он богат и не спешит продавать.':'')+'</p><div style="display:flex;gap:5px">'+[1.2,1.6,2.0].map(k=>'<button class="btn" style="flex:1;min-height:34px;padding:4px 6px" data-offer="'+k+'"'+(G.money<Math.round(v*k)||(p.noDeal||0)>G.day?' disabled':'')+'>'+fmt(Math.round(v*k))+' ₽<small>шанс '+Math.round(buyChance(p,k)*100)+'%</small></button>').join('')+'</div>'+((p.noDeal||0)>G.day?'<p class="mini">Снова можно предложить на '+p.noDeal+'-й день.</p>':'');
     const cd=(G.cool.raid||0)>G.day,ds=p.dossier;
     h+='<div class="sec">Грязные методы</div><div class="grid">'+(G.gang.alive?'<button class="btn" id="press"'+(G.money<500||p.pressure?' disabled':'')+'><b>Надавить через банду</b> · 500 ₽<small>шанс выкупа +25%, подозрение +10, соперник злится</small></button>':'')+
       (!ds?'<button class="btn" id="dossier"'+(G.money<400||cd?' disabled':'')+'><b>Рейдерский захват, шаг 1: компромат</b> · 400 ₽<small>сыщик работает 4 дня, подозрение +5'+(cd?' · новое дело с '+G.cool.raid+'-го дня':'')+'</small></button>'
@@ -1687,7 +1687,7 @@ LBL.forEach(l=>{l.el=document.createElement('div');l.el.className='lbl';l.el.sty
 $('#paths').innerHTML='<p class="mini" style="grid-column:1/-1;margin:0">Все начинают фермерами, торговля и ремесло откроются позже. У героев одинаковая сумма очков, но разные сильные стороны.</p>'+Object.keys(CHARS).map(k=>'<button class="path" data-p="farm" data-ch="'+k+'"><h3>'+CHARS[k].n+'</h3><p>'+CHARS[k].d+'</p><div class="stbs">'+stBars(CHARS[k].st)+'</div></button>').join('');
 const APK_INFO='https://raw.githubusercontent.com/dimitrischell89-sys/olkhovsk/main/version.json';let apkNew=null;
 const hasApp=()=>typeof window.App!=='undefined'&&window.App&&window.App.reload;
-const GAME_VER='5.60',BUYM=1.05,IMPM=1.5;$('#verS').textContent='версия '+GAME_VER;
+const GAME_VER='5.61',BUYM=1.05,IMPM=1.5;$('#verS').textContent='версия '+GAME_VER;
 function updHTML(){const vl='<p class="mini" style="margin:10px 0 0;text-align:center">Версия игры '+GAME_VER+'</p>';if(!hasApp())return vl;return vl+'<div class="sec">Обновление</div><button class="btn" id="updg"><b>Обновить игру</b><small>скачать свежую версию, прогресс сохранится</small></button>'+(apkNew?'<button class="btn pri" id="upda" style="margin-top:6px"><b>Новое приложение '+esc(apkNew.name||'')+'</b><small>скачать и установить поверх</small></button>':'')}
 function bindUpd(el){const a=el.querySelector('#updg');if(a)a.onclick=()=>{saveGame();toast('Обновляю…');window.App.reload()};const b=el.querySelector('#upda');if(b)b.onclick=()=>window.App.openUrl(apkNew.url)}
 if(hasApp()){fetch(APK_INFO+'?t='+Date.now()).then(r=>r.json()).then(j=>{if(j&&j.apk>window.App.version()){apkNew=j;toast('Вышло новое приложение: откройте «Дело» → Обновление');if(G&&G.sel==null)renderPanel()}}).catch(()=>{})}
