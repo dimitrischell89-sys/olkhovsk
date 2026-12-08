@@ -2678,7 +2678,7 @@ function vehicleM(k){const g=new THREE.Group();g.userData.k=k;g.userData.wh=[];
     bx(s,1.0,0.1,0.8,'#3a3a3e',0,0.38,0);bx(s,4.2,0.07,0.07,'#4a6fa8',0,0.62,-0.5);bx(s,4.2,0.04,0.04,'#4a6fa8',0,0.85,-0.45);for(let i=0;i<=6;i++){bx(s,0.03,0.25,0.03,'#4a6fa8',-2.1+i*0.7,0.62,-0.48);cy(s,0.035,0.02,0.1,'#e8e8e8',-2.1+i*0.7,0.52,-0.5,5)}
     for(const x of[-0.5,0.5]){const w=mk(new THREE.CylinderGeometry(0.3,0.3,0.14,12),'#2a2a2a',x,0.3,0.15);w.rotation.z=Math.PI/2;s.add(w)}g.add(s);g.userData.mist=1}
   return g}
-const tierMat={};function tierM(t){return tierMat[t]||(tierMat[t]=new THREE.MeshStandardMaterial({color:TIER[t].c,emissive:TIER[t].c,emissiveIntensity:0.32,roughness:0.35,metalness:0.45}))}
+const tierMat={};function tierM(t){return tierMat[t]||(tierMat[t]=new THREE.MeshStandardMaterial({color:TIER[t].c,emissive:TIER[t].c,emissiveIntensity:0.32,roughness:0.35,metalness:0.45}),tierMat[t].userData.gs=1,tierMat[t])}
 function vehT(k,mt,it){return gloss(vehT0(k,mt,it),true)}
 function vehT0(k,mt,it){const g=vehicle(k);g.userData.vk=k+'|'+(mt||0)+'|'+(it||0);if(!window.MDL||!MD('wb'))return g;const cmb=k==='combine';
   const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
