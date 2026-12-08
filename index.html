@@ -221,7 +221,7 @@ body.mob #panel [data-b] small{display:-webkit-box;-webkit-box-orient:vertical;-
       <button class="mbtn" id="mSet"><b>Настройки</b></button>
       <button class="mbtn" id="mHelp"><b>Как играть</b></button>
     </div>
-    <div class="ver"><span id="verS">версия 5.80</span></div>
+    <div class="ver"><span id="verS">версия 5.81</span></div>
   </div>
   <div id="scrNew" class="scr" hidden>
     <div class="shdr"><button class="back" data-go="scrMain">←</button><h2>Выберите героя</h2></div>
@@ -1186,8 +1186,21 @@ function fxSet(on){const vg=document.getElementById('vig');if(!on||!THREE.Effect
     const comp=new THREE.EffectComposer(renderer,rt);comp.addPass(new THREE.RenderPass(scene,camera));const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(sz.x,sz.y),0.13,0.5,0.9);comp.addPass(bloom);const grade=new THREE.ShaderPass(GRADE);comp.addPass(grade);
     FX={comp,bloom,grade};grade.uniforms.px.value.set(1/sz.x,1/sz.y);cvs.style.filter='';if(vg)vg.style.display='none'}catch(e){console.warn('fx',e);FX=null}}
 window.__fxT=on=>{try{localStorage.setItem('olk_fx',on?'1':'0')}catch(e){}fxSet(on)};
-const GLOWFN=sh=>{sh.uniforms.uNight=NIGHTU;sh.fragmentShader=sh.fragmentShader.replace('void main','uniform float uNight;\nvoid main').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float gd=diffuseColor.b-diffuseColor.r;vec3 wn=inverseTransformDirection(normal,viewMatrix);float gg=diffuseColor.g-diffuseColor.r;float gm=max(step(0.035,gd)*step(gd,0.11)*step(0.25,diffuseColor.r)*step(diffuseColor.r,0.37),step(0.3,gd)*step(gd,0.56)*step(0.1,gg)*step(gg,0.26)*step(0.3,diffuseColor.r))*step(abs(wn.y),0.3);totalEmissiveRadiance+=vec3(1.0,0.72,0.36)*gm*uNight*1.7;}')};
-function glowMat(m){if(m&&m.map&&m.isMeshStandardMaterial&&!m.userData.gl){m.userData.gl=1;m.onBeforeCompile=GLOWFN;m.needsUpdate=true}}
+const GLOWFN=sh=>{sh.uniforms.uNight=NIGHTU;
+  sh.vertexShader=sh.vertexShader.replace('void main','varying vec3 vWP;\nvoid main').replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nvWP=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
+  sh.fragmentShader=sh.fragmentShader.replace('void main','uniform float uNight;varying vec3 vWP;float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nvoid main').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{vec3 bc=diffuseColor.rgb;float gd=bc.b-bc.r;float gg=bc.g-bc.r;vec3 wn=inverseTransformDirection(normal,viewMatrix);float ay=abs(wn.y);
+float gm=max(step(0.035,gd)*step(gd,0.11)*step(0.25,bc.r)*step(bc.r,0.37),step(0.3,gd)*step(gd,0.56)*step(0.1,gg)*step(gg,0.26)*step(0.3,bc.r))*step(ay,0.3);
+totalEmissiveRadiance+=vec3(1.0,0.72,0.36)*gm*uNight*1.7;
+float lum=dot(bc,vec3(0.3,0.59,0.11));float sat=max(bc.r,max(bc.g,bc.b))-min(bc.r,min(bc.g,bc.b));float d=1.0;
+if(ay<0.3){vec2 uv=abs(wn.x)>abs(wn.z)?vec2(vWP.z,vWP.y):vec2(vWP.x,vWP.y);
+ if(lum>0.5&&sat<0.22){float fw=fwidth(uv.y*2.6);float row=fract(uv.y*2.6);d=1.0-0.16*smoothstep(0.80,0.97,row)*(1.0-smoothstep(0.25,0.7,fw))+0.07*(h21(floor(uv*vec2(1.3,2.6)))-0.5);}
+ else{float r=floor(uv.y*3.4);float bx=uv.x*1.7+0.5*mod(r,2.0);vec2 b=vec2(fract(bx),fract(uv.y*3.4));float fw=fwidth(uv.y*3.4);float mort=max(1.0-smoothstep(0.03,0.09,b.x),1.0-smoothstep(0.08,0.2,b.y));float rnd=h21(vec2(floor(bx),r));d=mix(mix(0.8+0.32*rnd,1.3,mort),1.0,smoothstep(0.25,0.7,fw));}
+ d=mix(d,1.0,gm);}
+else if(ay<0.97){float al=abs(wn.x)>abs(wn.z)?vWP.z:vWP.x;float ry=vWP.y*4.2;float r=floor(ry);float cx=al*2.4+0.5*mod(r,2.0);float fw=fwidth(ry);float row=fract(ry);float gap=1.0-smoothstep(0.04,0.12,fract(cx));d=mix((0.74+0.36*row)*(1.0-0.22*gap)*(0.92+0.16*h21(vec2(floor(cx),r))),1.0,smoothstep(0.25,0.7,fw));}
+diffuseColor.rgb*=d;}`)};
+const _bm={};function bmat(m){if(!m||!m.map||!m.isMeshStandardMaterial)return m;if(_bm[m.uuid])return _bm[m.uuid];const n=m.clone();n.onBeforeCompile=GLOWFN;n.roughness=Math.max(0.8,m.roughness);return _bm[m.uuid]=n}
+const BLDK=/^(h\d+|i[a-z_]{1,2}|c[a-z]|s[a-z]|police)$/;
 function spotTex(c0,c1,sq){const n=128,cv=document.createElement('canvas');cv.width=cv.height=n;const x=cv.getContext('2d');if(sq){x.fillStyle=c1;x.fillRect(0,0,n,n);x.filter='blur(12px)';x.fillStyle=c0;x.fillRect(22,22,n-44,n-44)}else{const g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,c0);g.addColorStop(1,c1);x.fillStyle=g;x.fillRect(0,0,n,n)}return new THREE.CanvasTexture(cv)}
 let DEC=null,decT=9;
 function decals(dt,night){if(!DEC){const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const mk2=(tex,add,op)=>{const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,opacity:op,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:false}),140);m.frustumCulled=false;m.renderOrder=2;scene.add(m);return m};
@@ -1428,7 +1441,7 @@ function mdl(k,o={}){const s=MD(k);if(!s)return null;const A=window.MDLA&&window
   const sc=o.h?o.h/sz.y:o.w?o.w/Math.max(sz.x,sz.z):o.l?o.l/sz.z:(o.s||1);
   c.position.set(s.position.x-ce.x,s.position.y-b.min.y,s.position.z-ce.z);
   const mid=new THREE.Group();mid.add(c);if(o.fy)mid.rotation.y=o.fy;const w=new THREE.Group();w.add(mid);w.scale.setScalar(sc);
-  c.traverse(m=>{if(m.isMesh){m.castShadow=o.cs!==false;m.receiveShadow=true;if(o.v)m.material=Array.isArray(m.material)?m.material.map(x=>vmat(x,o.v)):vmat(m.material,o.v);if(!A&&!Array.isArray(m.material))glowMat(m.material)}});
+  c.traverse(m=>{if(m.isMesh){m.castShadow=o.cs!==false;m.receiveShadow=true;if(o.v)m.material=Array.isArray(m.material)?m.material.map(x=>vmat(x,o.v)):vmat(m.material,o.v);if(!A&&BLDK.test(k)&&!Array.isArray(m.material))m.material=bmat(m.material)}});
   if(A){const mx=new THREE.AnimationMixer(c);w.userData.mx=mx;w.userData.acts={};for(const n in A)w.userData.acts[n]=mx.clipAction(A[n]);play(w,o.anim||'idle');mx.update(Math.random()*2)}
   return w}
 function play(w,n){const u=w.userData,a=u.acts;if(!a||u.cur===n||!a[n])return;const nx=a[n];nx.reset();nx.play();if(u.cur&&a[u.cur]){a[u.cur].crossFadeTo(nx,0.25,false)}u.cur=n}
@@ -2524,7 +2537,7 @@ LBL.forEach(l=>{l.el=document.createElement('div');l.el.className='lbl';l.el.sty
 $('#paths').innerHTML='<p class="mini" style="grid-column:1/-1;margin:0">Все начинают фермерами, торговля и ремесло откроются позже. У героев одинаковая сумма очков, но разные сильные стороны.</p>'+Object.keys(CHARS).map(k=>'<button class="path" data-p="farm" data-ch="'+k+'"><h3>'+CHARS[k].n+'</h3><p>'+CHARS[k].d+'</p><div class="stbs">'+stBars(CHARS[k].st)+'</div></button>').join('');
 const APK_INFO='https://raw.githubusercontent.com/dimitrischell89-sys/olkhovsk/main/version.json';let apkNew=null;
 const hasApp=()=>typeof window.App!=='undefined'&&window.App&&window.App.reload;
-const GAME_VER='5.80',BUYM=1.05,IMPM=1.5;$('#verS').textContent='версия '+GAME_VER;
+const GAME_VER='5.81',BUYM=1.05,IMPM=1.5;$('#verS').textContent='версия '+GAME_VER;
 function updHTML(){const vl='<p class="mini" style="margin:10px 0 0;text-align:center">Версия игры '+GAME_VER+'</p>';if(!hasApp())return vl;return vl+'<div class="sec">Обновление</div><button class="btn" id="updg"><b>Обновить игру</b><small>скачать свежую версию, прогресс сохранится</small></button>'+(apkNew?'<button class="btn pri" id="upda" style="margin-top:6px"><b>Новое приложение '+esc(apkNew.name||'')+'</b><small>скачать и установить поверх</small></button>':'')}
 function bindUpd(el){const a=el.querySelector('#updg');if(a)a.onclick=()=>{saveGame();toast('Обновляю…');window.App.reload()};const b=el.querySelector('#upda');if(b)b.onclick=()=>window.App.openUrl(apkNew.url)}
 if(hasApp()){fetch(APK_INFO+'?t='+Date.now()).then(r=>r.json()).then(j=>{if(j&&j.apk>window.App.version()){apkNew=j;toast('Вышло новое приложение: откройте «Дело» → Обновление');if(G&&G.sel==null)renderPanel()}}).catch(()=>{})}
